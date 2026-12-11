@@ -1,0 +1,36 @@
+---
+// Panel de carga. Es una página estática: toda la lógica corre en el
+// navegador (src/admin/panel.js) y habla con la API de GitHub.
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/inter/wght.css';
+import '../../styles/global.css';
+import '../../styles/admin.css';
+import { ruta, recurso } from '../../lib/contenido.js';
+
+// En GitHub Actions, GITHUB_REPOSITORY vale "dueño/repo". PANEL_REPO permite fijarlo a mano.
+const repo = process.env.PANEL_REPO || process.env.GITHUB_REPOSITORY || 'BlackForgeSD/gabriel-merino-web';
+const rama = process.env.PANEL_RAMA || 'main';
+// "github": el sitio se publica con GitHub Pages y el panel puede seguir la publicación.
+// "otro": lo publica otro servicio (Cloudflare) y el panel solo avisa que tarda uno o dos minutos.
+const publicacion = process.env.PANEL_PUBLICACION || 'otro';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Panel · Gabriel Merino</title>
+    <link rel="icon" type="image/svg+xml" href={recurso('favicon.svg')} />
+    <meta name="theme-color" content="#0C1F33" />
+  </head>
+  <body class="p-cuerpo">
+    <div id="panel" data-repo={repo} data-rama={rama} data-sitio={ruta('es')} data-publicacion={publicacion}>
+      <noscript>El panel necesita JavaScript activado.</noscript>
+    </div>
+    <script>
+      import '../../admin/panel.js';
+    </script>
+  </body>
+</html>

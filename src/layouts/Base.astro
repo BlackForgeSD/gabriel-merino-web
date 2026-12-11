@@ -1,0 +1,213 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/inter/wght.css';
+import '../styles/global.css';
+import { IDIOMAS, IDIOMA_BASE, SECCIONES, ruta, recurso, sitio } from '../lib/contenido.js';
+import { t, ui } from '../i18n/ui.js';
+
+const {
+  lang = IDIOMA_BASE,
+  titulo = '',
+  descripcion = '',
+  camino = '',
+  seccion = '',
+  tipoOg = 'website',
+  noindex = false,
+  jsonld = null,
+} = Astro.props;
+
+const T = t(lang);
+const tituloCompleto = titulo ? `${titulo} · Gabriel Merino` : `Gabriel Merino · ${T.pieRol}`;
+const desc = (descripcion || T.desc).replace(/\s+/g, ' ').trim().slice(0, 300);
+const absoluta = (l) => new URL(ruta(l, camino), Astro.site).href;
+const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const HTML_LANG = { es: 'es', pt: 'pt-BR', en: 'en', zh: 'zh-Hans' };
+
+const nav = [
+  ['notas', SECCIONES.nota],
+  ['academico', SECCIONES.academico],
+  ['libros', SECCIONES.libro],
+  ['videos', SECCIONES.video],
+  ['radio', SECCIONES.radio],
+  ['sobre', 'sobre'],
+];
+const etiquetaIdioma = { es: 'ES', pt: 'PT', en: 'EN', zh: '中文' };
+const redes = [
+  ['X', sitio.redes.x],
+  ['YouTube', sitio.redes.youtube],
+  ['Instagram', sitio.redes.instagram],
+  ['LinkedIn', sitio.redes.linkedin],
+  ['Academia.edu', sitio.redes.academia],
+  ['Memoria Académica', sitio.redes.memoria],
+].filter(([, u]) => u);
+---
+
+<!doctype html>
+<html lang={HTML_LANG[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={desc} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && <link rel="canonical" href={absoluta(lang)} />}
+    {!noindex && IDIOMAS.map((l) => <link rel="alternate" hreflang={HTML_LANG[l]} href={absoluta(l)} />)}
+    {!noindex && <link rel="alternate" hreflang="x-default" href={absoluta(IDIOMA_BASE)} />}
+    <link rel="alternate" type="application/rss+xml" title="Gabriel Merino" href={recurso('rss.xml')} />
+    <link rel="icon" type="image/svg+xml" href={recurso('favicon.svg')} />
+    <meta name="theme-color" content="#0C1F33" />
+    <meta property="og:site_name" content="Gabriel Merino" />
+    <meta property="og:type" content={tipoOg} />
+    <meta property="og:title" content={titulo || 'Gabriel Merino'} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={absoluta(lang)} />
+    <meta property="og:image" content={new URL(recurso('og.png'), Astro.site).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')} />}
+    <script is:inline define:vars={{ base, idiomas: IDIOMAS }}>
+      // La portada sin idioma en la URL se abre en el idioma del navegador (o en el último que
+      // eligió la persona). Las demás páginas no redirigen: un enlace compartido abre lo que se
+      // compartió y los buscadores ven cada página en su idioma; ahí solo se ofrece la otra versión.
+      (function () {
+        try {
+          var p = location.pathname;
+          var resto = base && p.indexOf(base) === 0 ? p.slice(base.length) : p;
+          var seg = resto.split('/')[1];
+          if (idiomas.indexOf(seg) > 0) return;
+          var guardado = localStorage.getItem('gm-idioma');
+          var quiere = guardado;
+          if (!quiere) {
+            var n = (navigator.language || 'es').slice(0, 2).toLowerCase();
+            quiere = idiomas.indexOf(n) >= 0 ? n : 'es';
+          }
+          if (quiere === 'es' || idiomas.indexOf(quiere) < 1) return;
+          if (/bot|crawl|spider|slurp|bingpreview|headless|lighthouse/i.test(navigator.userAgent)) return;
+          if (resto === '/' || resto === '') {
+            location.replace(base + '/' + quiere + '/' + location.search + location.hash);
+          } else if (!guardado) {
+            document.documentElement.setAttribute('data-ofrecer', quiere);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">{T.saltar}</a>
+    <header class="cab">
+      <div class="contenedor">
+        <div class="cab__fila">
+          <a class="marca" href={ruta(lang)}>Gabriel Merino</a>
+          <nav class="nav" aria-label={T.secciones}>
+            {
+              nav.map(([clave, seg]) => (
+                <a href={ruta(lang, seg)} aria-current={seccion === clave ? 'page' : undefined}>
+                  {T.nav[clave]}
+                </a>
+              ))
+            }
+          </nav>
+          <div class="idiomas" role="group" aria-label="Idioma / Language">
+            {
+              IDIOMAS.map((l) => (
+                <a
+                  href={ruta(l, camino)}
+                  lang={HTML_LANG[l]}
+                  hreflang={HTML_LANG[l]}
+                  data-idioma={l}
+                  title={ui[l].idioma}
+                  aria-current={l === lang ? 'true' : undefined}
+                >
+                  {etiquetaIdioma[l]}
+                </a>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </header>
+
+    {
+      // Aviso «también está en tu idioma» para quien llega a una página en español con el navegador en otro idioma.
+      lang === IDIOMA_BASE && !noindex && (
+        <div class="ofrecer" data-ofrecer-caja hidden>
+          <div class="contenedor">
+            {IDIOMAS.filter((l) => l !== IDIOMA_BASE).map((l) => (
+              <a href={ruta(l, camino)} lang={HTML_LANG[l]} hreflang={HTML_LANG[l]} data-idioma={l} data-ofrece={l} hidden>
+                {ui[l].ofrecer} →
+              </a>
+            ))}
+          </div>
+        </div>
+      )
+    }
+
+    <main id="contenido">
+      <slot />
+    </main>
+
+    <footer class="pie">
+      <div class="contenedor">
+        <div class="pie__fila">
+          <div class="pie__marca">
+            <a class="marca" href={ruta(lang)}>Gabriel Merino</a>
+            <p class="pie__rol">{T.pieRol}</p>
+          </div>
+          <nav class="pie__col" aria-label={T.archivoTitulo}>
+            <span class="pie__col-titulo">{T.archivoTitulo}</span>
+            {nav.map(([clave, seg]) => <a href={ruta(lang, seg)}>{T.nav[clave]}</a>)}
+            <a href={ruta(lang, 'archivo')}>{T.verTodo}</a>
+          </nav>
+          <div class="pie__col">
+            <span class="pie__col-titulo">{T.redes}</span>
+            {
+              redes.map(([nombre, u]) => (
+                <a href={u} rel="me noopener" target="_blank">
+                  {nombre}
+                </a>
+              ))
+            }
+          </div>
+          {
+            sitio.email && (
+              <div class="pie__col">
+                <span class="pie__col-titulo">{T.contacto}</span>
+                <a href={`mailto:${sitio.email}`} style="text-transform:none;letter-spacing:0">
+                  {sitio.email}
+                </a>
+              </div>
+            )
+          }
+        </div>
+        <div class="pie__base">
+          <span>© {new Date().getFullYear()} Gabriel Merino · {T.pieCiudad}</span>
+          <span>
+            <a href={recurso('rss.xml')}>{T.rss}</a> ·
+            <a href={recurso('admin/')} rel="nofollow">{T.ingresar}</a> · {T.pieSitio}
+            <a href="https://blackforge.com.ar" target="_blank" rel="noopener">BlackForge</a>
+          </span>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      // Aviso de la versión en el idioma del navegador (lo marca el script del <head>).
+      (function () {
+        var cual = document.documentElement.getAttribute('data-ofrecer');
+        var caja = document.querySelector('[data-ofrecer-caja]');
+        var enlace = cual && caja && caja.querySelector('[data-ofrece="' + cual + '"]');
+        if (!enlace) return;
+        enlace.href += location.search + location.hash;
+        enlace.hidden = false;
+        caja.hidden = false;
+      })();
+      // Recordar el idioma que la persona elige a mano (solo los enlaces de idioma, no las filas del archivo).
+      document.querySelectorAll('a[data-idioma]').forEach(function (a) {
+        a.addEventListener('click', function () {
+          try {
+            localStorage.setItem('gm-idioma', a.getAttribute('data-idioma'));
+          } catch (e) {}
+        });
+      });
+    </script>
+  </body>
+</html>

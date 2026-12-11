@@ -1,0 +1,35 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import Listado from '../../../../components/Listado.astro';
+import { IDIOMAS, IDIOMA_BASE, temasConConteo, deTema, ruta } from '../../../../lib/contenido.js';
+import { t } from '../../../../i18n/ui.js';
+
+export function getStaticPaths() {
+  return IDIOMAS.flatMap((l) =>
+    temasConConteo.map(({ tema }) => ({ params: { lang: l === IDIOMA_BASE ? undefined : l, tema } })),
+  );
+}
+
+const lang = Astro.params.lang || IDIOMA_BASE;
+const { tema } = Astro.params;
+const T = t(lang);
+const nombre = T.temas[tema];
+const desc = T.temaDesc.replace('{tema}', nombre);
+---
+
+<Base lang={lang} camino={`tema/${tema}`} titulo={nombre} descripcion={desc}>
+  <section class="pagina-cab oscuro">
+    <div class="contenedor">
+      <div class="pagina-cab__cuerpo">
+        <a class="miga" href={ruta(lang, 'archivo')}>← {T.archivoTitulo}</a>
+        <h1 class="titular titular--xl">{nombre}</h1>
+        <p class="bajada">{desc}</p>
+      </div>
+    </div>
+  </section>
+  <section class="seccion" style="padding-top:8px">
+    <div class="contenedor">
+      <Listado lang={lang} lista={deTema(tema)} modo="tema" />
+    </div>
+  </section>
+</Base>

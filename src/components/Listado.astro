@@ -1,0 +1,224 @@
+---
+// Listado con filtros. Se usa en el archivo general, en cada sección y en cada tema.
+//   modo "archivo": pastillas de tipo como botones (filtran en la página)
+//   modo "seccion": pastillas de tipo como enlaces a las otras secciones
+//   modo "tema":    igual que "archivo" pero con el tema ya fijado
+import Fila from './Fila.astro';
+import { TIPOS, TEMAS, SECCIONES, ruta, anio } from '../lib/contenido.js';
+import { t, nombreIdioma } from '../i18n/ui.js';
+
+const { lang, lista, modo = 'archivo', tipoActual = '', conteoTipos = null } = Astro.props;
+const T = t(lang);
+
+const porAnio = new Map();
+for (const it of lista) {
+  const a = anio(it.date) || '—';
+  if (!porAnio.has(a)) porAnio.set(a, []);
+  porAnio.get(a).push(it);
+}
+const grupos = [...porAnio.entries()];
+
+const cuenta = (tipo) => (conteoTipos ? conteoTipos[tipo] : lista.filter((it) => it.type === tipo).length);
+const total = conteoTipos ? Object.values(conteoTipos).reduce((a, b) => a + b, 0) : lista.length;
+const tipos = TIPOS.filter((tp) => cuenta(tp) > 0);
+const temas = TEMAS.filter((tm) => lista.some((it) => (it.topics || []).includes(tm)));
+const idiomas = [...new Set(lista.map((it) => it.lang))].sort((a, b) => (a === 'es' ? -1 : b === 'es' ? 1 : a.localeCompare(b)));
+---
+
+<div data-listado data-uno={T.resultado} data-varios={T.resultados}>
+  <div class="filtros">
+    <div class="pastillas" role="group" aria-label={T.filtrarTipo}>
+      {
+        modo === 'seccion' ? (
+          <>
+            <a class="pastilla" href={ruta(lang, 'archivo')}>
+              {T.todos}
+              <span class="pastilla__n">{total}</span>
+            </a>
+            {tipos.map((tp) => (
+              <a class="pastilla" href={ruta(lang, SECCIONES[tp])} aria-current={tp === tipoActual ? 'page' : undefined}>
+                {T.tipos[tp]}
+                <span class="pastilla__n">{cuenta(tp)}</span>
+              </a>
+            ))}
+          </>
+        ) : (
+          <>
+            <button type="button" class="pastilla" data-tipo="" aria-pressed="true">
+              {T.todos}
+              <span class="pastilla__n">{lista.length}</span>
+            </button>
+            {tipos.map((tp) => (
+              <button type="button" class="pastilla" data-tipo={tp} aria-pressed="false">
+                {T.tipos[tp]}
+                <span class="pastilla__n">{cuenta(tp)}</span>
+              </button>
+            ))}
+          </>
+        )
+      }
+    </div>
+
+    <div class="filtros__linea">
+      <label class="campo campo--crece">
+        <span class="campo__rotulo">{T.buscar}</span>
+        <input type="search" data-buscar placeholder={T.buscarPh} autocomplete="off" />
+      </label>
+      {
+        modo !== 'tema' && temas.length > 1 && (
+          <label class="campo">
+            <span class="campo__rotulo">{T.filtrarTema}</span>
+            <select data-tema>
+              <option value="">{T.cualquiera}</option>
+              {temas.map((tm) => (
+                <option value={tm}>{T.temas[tm]}</option>
+              ))}
+            </select>
+          </label>
+        )
+      }
+      {
+        idiomas.length > 1 && (
+          <label class="campo">
+            <span class="campo__rotulo">{T.filtrarIdioma}</span>
+            <select data-idioma-filtro>
+              <option value="">{T.cualquiera}</option>
+              {idiomas.map((l) => (
+                <option value={l}>{nombreIdioma(lang, l)}</option>
+              ))}
+            </select>
+          </label>
+        )
+      }
+    </div>
+
+    <div class="filtros__estado">
+      <span data-conteo aria-live="polite">{lista.length === 1 ? T.resultado : T.resultados.replace('{n}', lista.length)}</span>
+      <button type="button" class="enlace" data-limpiar hidden style="background:none;border:0;padding:8px 0">{T.limpiar}</button>
+    </div>
+  </div>
+
+  {
+    grupos.map(([a, its]) => (
+      <section class="grupo-anio" data-grupo>
+        <h2 class="grupo-anio__titulo">{a}</h2>
+        <ul class="filas">
+          {its.map((it) => (
+            <Fila it={it} lang={lang} />
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <p class="vacio" data-vacio hidden>{T.sinResultados}</p>
+</div>
+
+<script is:inline>
+  (function () {
+    var raiz = document.querySelector('[data-listado]');
+    if (!raiz) return;
+    var filas = [].slice.call(raiz.querySelectorAll('[data-fila]'));
+    var grupos = [].slice.call(raiz.querySelectorAll('[data-grupo]'));
+    var pastillas = [].slice.call(raiz.querySelectorAll('button[data-tipo]'));
+    var buscar = raiz.querySelector('[data-buscar]');
+    var selTema = raiz.querySelector('[data-tema]');
+    var selIdioma = raiz.querySelector('[data-idioma-filtro]');
+    var conteo = raiz.querySelector('[data-conteo]');
+    var vacio = raiz.querySelector('[data-vacio]');
+    var limpiar = raiz.querySelector('[data-limpiar]');
+    var estado = { tipo: '', tema: '', idioma: '', q: '' };
+
+    function norm(s) {
+      return String(s || '')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function aplicar(escribirUrl) {
+      var palabras = norm(estado.q).split(/\s+/).filter(Boolean);
+      var visibles = 0;
+      filas.forEach(function (f) {
+        var ok =
+          (!estado.tipo || f.getAttribute('data-tipo') === estado.tipo) &&
+          (!estado.tema || (' ' + f.getAttribute('data-temas') + ' ').indexOf(' ' + estado.tema + ' ') >= 0) &&
+          (!estado.idioma || f.getAttribute('data-original') === estado.idioma) &&
+          palabras.every(function (p) {
+            return f.getAttribute('data-texto').indexOf(p) >= 0;
+          });
+        f.hidden = !ok;
+        if (ok) visibles++;
+      });
+      grupos.forEach(function (g) {
+        g.hidden = !g.querySelector('[data-fila]:not([hidden])');
+      });
+      pastillas.forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-tipo') === estado.tipo));
+      });
+      conteo.textContent =
+        visibles === 1 ? raiz.getAttribute('data-uno') : raiz.getAttribute('data-varios').replace('{n}', visibles);
+      vacio.hidden = visibles > 0;
+      limpiar.hidden = !(estado.tipo || estado.tema || estado.idioma || estado.q);
+      if (escribirUrl && window.history && history.replaceState) {
+        var qs = new URLSearchParams();
+        if (estado.tipo) qs.set('tipo', estado.tipo);
+        if (estado.tema) qs.set('tema', estado.tema);
+        if (estado.idioma) qs.set('idioma', estado.idioma);
+        if (estado.q) qs.set('q', estado.q);
+        var s = qs.toString();
+        history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash);
+      }
+    }
+
+    // Estado inicial desde la URL (para poder compartir una búsqueda).
+    var inicial = new URLSearchParams(location.search);
+    if (pastillas.length) {
+      estado.tipo = inicial.get('tipo') || '';
+      if (!pastillas.some(function (b) { return b.getAttribute('data-tipo') === estado.tipo; })) estado.tipo = '';
+    }
+    if (selTema) {
+      estado.tema = inicial.get('tema') || '';
+      selTema.value = estado.tema;
+      if (selTema.value !== estado.tema) estado.tema = '';
+    }
+    if (selIdioma) {
+      estado.idioma = inicial.get('idioma') || '';
+      selIdioma.value = estado.idioma;
+      if (selIdioma.value !== estado.idioma) estado.idioma = '';
+    }
+    estado.q = inicial.get('q') || '';
+    buscar.value = estado.q;
+
+    pastillas.forEach(function (b) {
+      b.addEventListener('click', function () {
+        estado.tipo = b.getAttribute('data-tipo');
+        aplicar(true);
+      });
+    });
+    buscar.addEventListener('input', function () {
+      estado.q = buscar.value;
+      aplicar(true);
+    });
+    if (selTema)
+      selTema.addEventListener('change', function () {
+        estado.tema = selTema.value;
+        aplicar(true);
+      });
+    if (selIdioma)
+      selIdioma.addEventListener('change', function () {
+        estado.idioma = selIdioma.value;
+        aplicar(true);
+      });
+    limpiar.addEventListener('click', function () {
+      estado = { tipo: '', tema: '', idioma: '', q: '' };
+      buscar.value = '';
+      if (selTema) selTema.value = '';
+      if (selIdioma) selIdioma.value = '';
+      aplicar(true);
+    });
+
+    aplicar(false);
+  })();
+</script>

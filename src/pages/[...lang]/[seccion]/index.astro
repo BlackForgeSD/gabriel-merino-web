@@ -1,0 +1,49 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Listado from '../../../components/Listado.astro';
+import Libro from '../../../components/Libro.astro';
+import { IDIOMAS, IDIOMA_BASE, TIPOS, SECCIONES, deTipo } from '../../../lib/contenido.js';
+import { t } from '../../../i18n/ui.js';
+
+export function getStaticPaths() {
+  return IDIOMAS.flatMap((l) =>
+    TIPOS.map((tipo) => ({ params: { lang: l === IDIOMA_BASE ? undefined : l, seccion: SECCIONES[tipo] }, props: { tipo } })),
+  );
+}
+
+const lang = Astro.params.lang || IDIOMA_BASE;
+const { tipo } = Astro.props;
+const T = t(lang);
+const lista = deTipo(tipo);
+const conteo = Object.fromEntries(TIPOS.map((tp) => [tp, deTipo(tp).length]));
+const clave = { nota: 'notas', academico: 'academico', libro: 'libros', video: 'videos', radio: 'radio' }[tipo];
+---
+
+<Base lang={lang} camino={SECCIONES[tipo]} titulo={T.tipos[tipo]} descripcion={T.seccionDesc[tipo]} seccion={clave}>
+  <section class="pagina-cab oscuro">
+    <div class="contenedor">
+      <div class="pagina-cab__cuerpo">
+        <h1 class="titular titular--xl">{T.tipos[tipo]}</h1>
+        <p class="bajada">{T.seccionDesc[tipo]}</p>
+      </div>
+    </div>
+  </section>
+  {
+    tipo === 'libro' && lista.length > 0 && (
+      <section class="seccion seccion--suave">
+        <div class="contenedor">
+          <div class="libros">
+            {lista.map((it) => (
+              <Libro it={it} lang={lang} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+  <section class="seccion" style="padding-top:8px">
+    <div class="contenedor">
+      <Listado lang={lang} lista={lista} modo="seccion" tipoActual={tipo} conteoTipos={conteo} />
+    </div>
+  </section>
+</Base>

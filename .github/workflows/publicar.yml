@@ -1,0 +1,74 @@
+name: Publicar sitio
+
+# Revisa el contenido y construye el sitio en cada cambio.
+# Si el repositorio tiene la variable PUBLICAR_EN_GITHUB_PAGES = si,
+# además lo publica en GitHub Pages. (Con Cloudflare no hace falta: ver docs/PUESTA-EN-MARCHA.md)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Rama o commit a publicar
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar-sitio
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    name: Revisar y construir
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Pruebas
+        run: node tests/probar_sync.mjs
+
+      - name: Datos de GitHub Pages
+        id: pages
+        if: vars.PUBLICAR_EN_GITHUB_PAGES == 'si'
+        uses: actions/configure-pages@v5
+
+      - name: Construir
+        run: npm run build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PANEL_PUBLICACION: ${{ vars.PUBLICAR_EN_GITHUB_PAGES == 'si' && 'github' || 'otro' }}
+
+      - name: Guardar el sitio construido
+        if: vars.PUBLICAR_EN_GITHUB_PAGES == 'si'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publicar:
+    name: Publicar en GitHub Pages
+    needs: construir
+    if: vars.PUBLICAR_EN_GITHUB_PAGES == 'si'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

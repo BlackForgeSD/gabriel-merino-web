@@ -1,0 +1,26 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Listado from '../../../components/Listado.astro';
+import { rutasIdioma, items, IDIOMA_BASE } from '../../../lib/contenido.js';
+import { t } from '../../../i18n/ui.js';
+
+export const getStaticPaths = rutasIdioma;
+const lang = Astro.params.lang || IDIOMA_BASE;
+const T = t(lang);
+---
+
+<Base lang={lang} camino="archivo" titulo={T.archivoTitulo} descripcion={T.archivoDesc} seccion="archivo">
+  <section class="pagina-cab oscuro">
+    <div class="contenedor">
+      <div class="pagina-cab__cuerpo">
+        <h1 class="titular titular--xl">{T.archivoTitulo}</h1>
+        <p class="bajada">{T.archivoDesc}</p>
+      </div>
+    </div>
+  </section>
+  <section class="seccion" style="padding-top:8px">
+    <div class="contenedor">
+      <Listado lang={lang} lista={items} modo="archivo" />
+    </div>
+  </section>
+</Base>

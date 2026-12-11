@@ -1,0 +1,19 @@
+---
+import { ruta, fecha, duracion, localizado, sitio } from '../lib/contenido.js';
+import { t } from '../i18n/ui.js';
+const { it, lang } = Astro.props;
+const L = localizado(it, lang);
+const fondo = sitio.miniaturasYouTube && it.youtubeId ? `background-image:url(https://i.ytimg.com/vi/${it.youtubeId}/hqdefault.jpg)` : undefined;
+---
+
+<a class="video" href={ruta(lang, `p/${it.id}`)}>
+  <span class="video__poster" style={fondo}>
+    <span class="video__play" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 20 20"><path d="M6 3l12 7-12 7z" fill="currentColor"></path></svg>
+    </span>
+    {it.duration && <span class="video__dur">{duracion(it.duration)}</span>}
+  </span>
+  <span class="meta"><span>{fecha(it.date, lang)}</span></span>
+  <span class="video__titulo" lang={L.idiomaTexto !== lang ? L.idiomaTexto : undefined}>{L.title}</span>
+  <span class="video__fuente">{it.source}</span>
+</a>

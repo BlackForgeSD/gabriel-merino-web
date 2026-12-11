@@ -1,0 +1,39 @@
+---
+import { ruta, fecha, duracion, localizado } from '../lib/contenido.js';
+import { t, clase, originalEn } from '../i18n/ui.js';
+const { it, lang } = Astro.props;
+const T = t(lang);
+const L = localizado(it, lang);
+const autores = (it.authors || []).filter((a) => a !== 'Gabriel Merino');
+const norm = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+const texto = norm([it.title, L.title, it.source, (it.authors || []).join(' '), it.kind, it.summary, L.summary !== it.summary ? L.summary : ''].join(' '));
+---
+
+<li
+  class="fila"
+  data-fila
+  data-tipo={it.type}
+  data-temas={(it.topics || []).join(' ')}
+  data-original={it.lang}
+  data-texto={texto}
+>
+  <div class="fila__meta">
+    <span class="fila__tipo">{clase(lang, it.kind) || T.tipo[it.type]}</span>
+    <span>{fecha(it.date, lang)}</span>
+    {it.duration && <span>{duracion(it.duration)}</span>}
+  </div>
+  <div>
+    <h3 class="fila__titulo">
+      <a href={ruta(lang, `p/${it.id}`)} lang={L.idiomaTexto !== lang ? L.idiomaTexto : undefined}>{L.title}</a>
+      {it.lang !== lang && <span class="chip" title={originalEn(lang, it.lang)}>{it.lang}</span>}
+    </h3>
+    <p class="fila__pie">
+      {it.source}
+      {autores.length > 0 && <span> · <b>{T.con}</b> {autores.join(', ')}</span>}
+    </p>
+  </div>
+</li>

@@ -1,0 +1,102 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { rutasIdioma, IDIOMA_BASE, sitio, enlaceArchivo, ruta } from '../../../lib/contenido.js';
+import { t } from '../../../i18n/ui.js';
+
+export const getStaticPaths = rutasIdioma;
+const lang = Astro.params.lang || IDIOMA_BASE;
+const T = t(lang);
+const enIdioma = (o) => (o && (o[lang] || o.es)) || [];
+const redes = [
+  ['X', sitio.redes.x],
+  ['YouTube', sitio.redes.youtube],
+  ['Instagram', sitio.redes.instagram],
+  ['LinkedIn', sitio.redes.linkedin],
+  ['Academia.edu', sitio.redes.academia],
+  ['Memoria Académica', sitio.redes.memoria],
+].filter(([, u]) => u);
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Gabriel Esteban Merino',
+  alternateName: 'Gabriel Merino',
+  jobTitle: 'Sociólogo, investigador del CONICET y profesor de la Universidad Nacional de La Plata',
+  affiliation: [
+    { '@type': 'Organization', name: 'CONICET' },
+    { '@type': 'CollegeOrUniversity', name: 'Universidad Nacional de La Plata' },
+  ],
+  sameAs: redes.map(([, u]) => u),
+};
+---
+
+<Base lang={lang} camino="sobre" titulo={T.sobreTitulo} descripcion={T.sobreBajada} seccion="sobre" tipoOg="profile" jsonld={jsonld}>
+  <section class="pagina-cab oscuro">
+    <div class="contenedor">
+      <div class="pagina-cab__cuerpo">
+        <p class="etiqueta etiqueta--sol">{T.sobreTitulo}</p>
+        <h1 class="titular titular--xl">Gabriel Esteban Merino</h1>
+        <p class="bajada">{T.sobreBajada}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion">
+    <div class="contenedor">
+      <div class="bio">
+        <div class="bio__texto">
+          {enIdioma(sitio.bio).map((p) => <p>{p}</p>)}
+
+          <h2 class="seccion__rotulo" style="margin-top:28px">{T.estancias}</h2>
+          <ol class="linea-tiempo">
+            {
+              (sitio.estancias || []).map((e) => (
+                <li>
+                  <b>{e.anio}</b>
+                  <span>{e[lang] || e.es}</span>
+                </li>
+              ))
+            }
+          </ol>
+          <p><a class="boton" href={ruta(lang, 'archivo')}>{T.verArchivo} →</a></p>
+        </div>
+
+        <aside class="bio__lado">
+          {sitio.foto && <img src={enlaceArchivo(sitio.foto)} alt="Gabriel Merino" style="width:100%;aspect-ratio:4/5;object-fit:cover" />}
+          <div class="bloque">
+            <h2 class="seccion__rotulo">{T.coordina}</h2>
+            <ul class="bloque__lista">
+              {enIdioma(sitio.coordina).map((c) => <li>{c}</li>)}
+            </ul>
+          </div>
+          <div class="bloque">
+            <h2 class="seccion__rotulo">{T.docencia}</h2>
+            <ul class="bloque__lista">
+              {enIdioma(sitio.docencia).map((c) => <li>{c}</li>)}
+            </ul>
+          </div>
+          <div class="bloque">
+            <h2 class="seccion__rotulo">{T.redes}</h2>
+            <div class="redes">
+              {
+                redes.map(([nombre, u]) => (
+                  <a class="pastilla" href={u} target="_blank" rel="me noopener">
+                    {nombre} ↗
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+          {
+            sitio.email && (
+              <div class="bloque bloque--contacto">
+                <h2 class="seccion__rotulo">{T.contacto}</h2>
+                <p>{T.contactoDesc}</p>
+                <a href={`mailto:${sitio.email}`}>{sitio.email}</a>
+              </div>
+            )
+          }
+        </aside>
+      </div>
+    </div>
+  </section>
+</Base>

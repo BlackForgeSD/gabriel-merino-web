@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import { IDIOMAS, IDIOMA_BASE, ruta } from '../lib/contenido.js';
+import { t } from '../i18n/ui.js';
+const T = t(IDIOMA_BASE);
+const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const HTML_LANG = { es: 'es', pt: 'pt-BR', en: 'en', zh: 'zh-Hans' };
+---
+
+<Base lang={IDIOMA_BASE} camino="" titulo={T.noEncontrada} noindex>
+  <section class="pagina-cab oscuro">
+    <div class="contenedor">
+      {
+        IDIOMAS.map((l) => {
+          const L = t(l);
+          return (
+            <div class="pagina-cab__cuerpo" style="min-height:52vh;justify-content:center" data-404={l} lang={HTML_LANG[l]} hidden={l !== IDIOMA_BASE}>
+              <p class="etiqueta etiqueta--sol">404</p>
+              <h1 class="titular titular--xl">{L.noEncontrada}</h1>
+              <p class="bajada">{L.noEncontradaDesc}</p>
+              <div class="portada__acciones">
+                <a class="boton" href={ruta(l)}>{L.irInicio}</a>
+                <a class="boton boton--linea" href={ruta(l, 'archivo')}>{L.archivoTitulo}</a>
+              </div>
+            </div>
+          );
+        })
+      }
+    </div>
+  </section>
+  <script is:inline define:vars={{ base, idiomas: IDIOMAS }}>
+    // El mismo archivo sirve para todas las direcciones que no existen: se muestra en el idioma de la URL.
+    (function () {
+      var p = location.pathname;
+      var resto = base && p.indexOf(base) === 0 ? p.slice(base.length) : p;
+      var seg = resto.split('/')[1];
+      if (idiomas.indexOf(seg) < 1) return;
+      document.querySelectorAll('[data-404]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-404') !== seg;
+      });
+      document.documentElement.lang = document.querySelector('[data-404="' + seg + '"]').lang;
+    })();
+  </script>
+</Base>

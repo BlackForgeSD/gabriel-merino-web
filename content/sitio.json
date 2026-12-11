@@ -1,0 +1,141 @@
+{
+ "nombre": "Gabriel Merino",
+ "url": "",
+ "email": "",
+ "foto": "",
+ "redes": {
+  "x": "https://x.com/gabrielmerino1",
+  "youtube": "https://www.youtube.com/@gabrielmerino2050",
+  "youtubeHistorico": "https://www.youtube.com/@GabrielMerino1",
+  "academia": "https://conicet.academia.edu/GabrielMerino",
+  "memoria": "https://www.memoria.fahce.unlp.edu.ar/perfiles/0905MerinoG.html",
+  "instagram": "",
+  "linkedin": ""
+ },
+ "canalesYouTube": [
+  {
+   "id": "UC37RaZvLefkNk7Y6oIOQuiw",
+   "canal": "2050",
+   "fuente": "YouTube · Gabriel Merino 2050"
+  },
+  {
+   "id": "UC0RPqS2RpTACdEJ27ko0jcA",
+   "canal": "historico",
+   "fuente": "YouTube · Gabriel Merino"
+  }
+ ],
+ "miniaturasYouTube": false,
+ "temasPortada": [
+  "china",
+  "estados-unidos",
+  "brics",
+  "eurasia",
+  "america-latina",
+  "europa",
+  "medio-oriente",
+  "guerra-mundial-hibrida"
+ ],
+ "bio": {
+  "es": [
+   "Gabriel Esteban Merino es doctor en Ciencias Sociales y licenciado en Sociología por la Universidad Nacional de La Plata. Su especialidad es la sociología política y económica, la geografía política, la geopolítica y el desarrollo.",
+   "Es investigador independiente del CONICET, con lugar de trabajo en el Instituto de Investigaciones en Humanidades y Ciencias Sociales (IdIHCS, UNLP-CONICET), y profesor de la UNLP, donde está a cargo de Geografía de Europa y Rusia. También es docente de posgrado en distintas universidades de la Argentina y del exterior.",
+   "Su trabajo gira en torno a la transición del sistema mundial: la crisis de la hegemonía estadounidense, el ascenso de China, los BRICS, la disputa por Eurasia y el lugar de América Latina en el nuevo mapa del poder."
+  ],
+  "pt": [
+   "Gabriel Esteban Merino é doutor em Ciências Sociais e graduado em Sociologia pela Universidade Nacional de La Plata (Argentina). Sua especialidade é a sociologia política e econômica, a geografia política, a geopolítica e o desenvolvimento.",
+   "É pesquisador independente do CONICET, com atuação no Instituto de Pesquisas em Humanidades e Ciências Sociais (IdIHCS, UNLP-CONICET), e professor da UNLP, onde é responsável pela disciplina Geografia da Europa e da Rússia. Também leciona na pós-graduação em diversas universidades da Argentina e do exterior.",
+   "Seu trabalho gira em torno da transição do sistema mundial: a crise da hegemonia dos Estados Unidos, a ascensão da China, os BRICS, a disputa pela Eurásia e o lugar da América Latina no novo mapa do poder."
+  ],
+  "en": [
+   "Gabriel Esteban Merino holds a PhD in Social Sciences and a degree in Sociology from the National University of La Plata (UNLP), Argentina. He specializes in political and economic sociology, political geography, geopolitics and development.",
+   "He holds the rank of Independent Researcher at CONICET, Argentina’s national research council, and is based at the Institute for Research in the Humanities and Social Sciences (IdIHCS, UNLP-CONICET), and a professor at UNLP, where he teaches Geography of Europe and Russia. He also teaches graduate courses at universities in Argentina and abroad.",
+   "His work focuses on the transition of the world system: the crisis of US hegemony, the rise of China, the BRICS, the contest over Eurasia and Latin America's place in the new map of power."
+  ],
+  "zh": [
+   "加布里埃尔·埃斯特万·梅里诺（Gabriel Esteban Merino），阿根廷拉普拉塔国立大学社会科学博士、社会学学士。研究领域为政治与经济社会学、政治地理学、地缘政治与发展。",
+   "现任阿根廷国家科学技术研究理事会（CONICET）独立研究员，工作单位为人文与社会科学研究所（IdIHCS，UNLP-CONICET）；同时任教于拉普拉塔国立大学，主讲“欧洲与俄罗斯地理”，并在阿根廷及国外多所大学讲授研究生课程。",
+   "其研究围绕世界体系的转型展开：美国霸权危机、中国的崛起、金砖国家、欧亚大陆之争，以及拉丁美洲在新权力版图中的位置。"
+  ]
+ },
+ "coordina": {
+  "es": [
+   "Departamento de Eurasia, Instituto de Relaciones Internacionales (IRI-UNLP)",
+   "Grupo de Trabajo CLACSO «China y el mapa del poder mundial» (co-coordinador)",
+   "Línea «China en el (des)orden mundial», Instituto Tricontinental de Investigación Social",
+   "Proyecto de investigación «Transición histórica-espacial del sistema mundial y América Latina» (UNLP)"
+  ],
+  "pt": [
+   "Departamento de Eurásia, Instituto de Relações Internacionais (IRI-UNLP)",
+   "Grupo de Trabalho CLACSO “China e o mapa do poder mundial” (cocoordenador)",
+   "Linha “China na (des)ordem mundial”, Instituto Tricontinental de Pesquisa Social",
+   "Projeto de pesquisa “Transição histórico-espacial do sistema mundial e América Latina” (UNLP)"
+  ],
+  "en": [
+   "Department of Eurasia, Institute of International Relations (IRI-UNLP)",
+   "CLACSO Working Group “China and the Map of World Power” (co-coordinator)",
+   "Research line “China in the World (Dis)order”, Tricontinental: Institute for Social Research",
+   "Research project “Historical-spatial transition of the world system and Latin America” (UNLP)"
+  ],
+  "zh": [
+   "拉普拉塔国立大学国际关系研究所（IRI-UNLP）欧亚部",
+   "拉丁美洲社会科学理事会（CLACSO）“中国与世界权力版图”工作组（联合协调人）",
+   "三大洲社会研究所“世界（无）序中的中国”研究方向",
+   "研究项目“世界体系的历史—空间转型与拉丁美洲”（拉普拉塔国立大学）"
+  ]
+ },
+ "docencia": {
+  "es": [
+   "Geografía de Europa y Rusia (profesor adjunto, Departamento de Geografía, FaHCE-UNLP)",
+   "Doctorado en Ciencias Sociales, Maestría en Ciencias Sociales y Maestría en Políticas de Desarrollo (UNLP)"
+  ],
+  "pt": [
+   "Geografia da Europa e da Rússia (professor adjunto, Departamento de Geografia, FaHCE-UNLP)",
+   "Doutorado em Ciências Sociais, Mestrado em Ciências Sociais e Mestrado em Políticas de Desenvolvimento (UNLP)"
+  ],
+  "en": [
+   "Geography of Europe and Russia (associate professor, Department of Geography, FaHCE-UNLP)",
+   "Graduate programs: PhD in Social Sciences, MA in Social Sciences and MA in Development Policy (UNLP)"
+  ],
+  "zh": [
+   "欧洲与俄罗斯地理（副教授，拉普拉塔国立大学人文与教育科学学院地理系）",
+   "社会科学博士项目、社会科学硕士项目与发展政策硕士项目（拉普拉塔国立大学）"
+  ]
+ },
+ "estancias": [
+  {
+   "anio": "2024",
+   "es": "Universidad de Fudan (Shanghái, China). Investigador visitante.",
+   "pt": "Universidade Fudan (Xangai, China). Pesquisador visitante.",
+   "en": "Fudan University (Shanghai, China). Visiting scholar.",
+   "zh": "复旦大学（中国上海）。访问学者。"
+  },
+  {
+   "anio": "2023",
+   "es": "Pontificia Universidad Católica de Minas Gerais (Brasil). Profesor e investigador visitante.",
+   "pt": "Pontifícia Universidade Católica de Minas Gerais (Brasil). Professor e pesquisador visitante.",
+   "en": "Pontifical Catholic University of Minas Gerais (Brazil). Visiting professor and researcher.",
+   "zh": "米纳斯吉拉斯天主教大学（巴西）。访问教授与研究员。"
+  },
+  {
+   "anio": "2021",
+   "es": "Arrighi Center for Global Studies, Johns Hopkins University (Estados Unidos). Investigador visitante.",
+   "pt": "Arrighi Center for Global Studies, Johns Hopkins University (Estados Unidos). Pesquisador visitante.",
+   "en": "Arrighi Center for Global Studies, Johns Hopkins University (United States). Visiting researcher.",
+   "zh": "约翰斯·霍普金斯大学阿里吉全球研究中心（Arrighi Center for Global Studies）（美国）。访问研究员。"
+  },
+  {
+   "anio": "2017",
+   "es": "Universidad Federal de Río de Janeiro (Brasil). Estancia posdoctoral.",
+   "pt": "Universidade Federal do Rio de Janeiro (Brasil). Estágio pós-doutoral.",
+   "en": "Federal University of Rio de Janeiro (Brazil). Postdoctoral fellowship.",
+   "zh": "里约热内卢联邦大学（巴西）。博士后研究。"
+  },
+  {
+   "anio": "2013",
+   "es": "Centro de Investigaciones de Política Internacional, CIPI (Cuba). Profesor visitante.",
+   "pt": "Centro de Pesquisas de Política Internacional, CIPI (Cuba). Professor visitante.",
+   "en": "Center for International Policy Research, CIPI (Cuba). Visiting professor.",
+   "zh": "国际政治研究中心（CIPI，古巴）。访问教授。"
+  }
+ ]
+}

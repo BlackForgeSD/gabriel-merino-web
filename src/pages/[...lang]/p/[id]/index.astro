@@ -1,0 +1,192 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import Tarjeta from '../../../../components/Tarjeta.astro';
+import {
+  IDIOMAS, IDIOMA_BASE, SECCIONES, items, ruta, enlaceArchivo, fecha, duracion, localizado, relacionadas, parrafos, sitio,
+} from '../../../../lib/contenido.js';
+import { t, clase, nombreIdioma, originalEn } from '../../../../i18n/ui.js';
+
+export function getStaticPaths() {
+  return IDIOMAS.flatMap((l) =>
+    items.map((it) => ({ params: { lang: l === IDIOMA_BASE ? undefined : l, id: it.id }, props: { it } })),
+  );
+}
+
+const lang = Astro.params.lang || IDIOMA_BASE;
+const { it } = Astro.props;
+const T = t(lang);
+const L = localizado(it, lang);
+const largo = L.title.length;
+const tam = largo > 120 ? 'titular--s' : largo > 70 ? 'titular--m' : 'titular--l';
+const clave = { nota: 'notas', academico: 'academico', libro: 'libros', video: 'videos', radio: 'radio' }[it.type];
+const autores = it.authors && it.authors.length ? it.authors : [];
+const cuerpo = parrafos(it.body);
+const rel = relacionadas(it, 3);
+const esYouTube = !!it.youtubeId;
+const enlacePrincipal = it.url || '';
+const pdf = enlaceArchivo(it.pdf);
+const audio = enlaceArchivo(it.audio);
+const repo = it.repo && it.repo !== it.url ? it.repo : '';
+const fondo = sitio.miniaturasYouTube && esYouTube ? `background-image:url(https://i.ytimg.com/vi/${it.youtubeId}/hqdefault.jpg)` : undefined;
+
+const TIPO_LD = { nota: 'Article', academico: 'ScholarlyArticle', libro: 'Book', video: 'VideoObject', radio: 'AudioObject' };
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': TIPO_LD[it.type],
+  name: it.title,
+  headline: it.title,
+  inLanguage: it.lang,
+  ...(it.date ? { datePublished: it.date, uploadDate: it.type === 'video' ? it.date : undefined } : {}),
+  ...(L.traducido ? { alternateName: L.title } : {}),
+  ...(L.summary ? { description: L.summary } : {}),
+  author: (autores.length ? autores : ['Gabriel Merino']).map((n) => ({ '@type': 'Person', name: n })),
+  ...(it.url ? { sameAs: it.url } : {}),
+  ...(esYouTube ? { embedUrl: `https://www.youtube.com/embed/${it.youtubeId}`, thumbnailUrl: `https://i.ytimg.com/vi/${it.youtubeId}/hqdefault.jpg` } : {}),
+};
+---
+
+<Base lang={lang} camino={`p/${it.id}`} titulo={L.title} descripcion={L.summary || it.source || ''} seccion={clave} tipoOg="article" jsonld={jsonld}>
+  <article>
+    <header class="pagina-cab oscuro">
+      <div class="contenedor contenedor--angosto">
+        <div class="pagina-cab__cuerpo">
+          <a class="miga" href={ruta(lang, SECCIONES[it.type])}>← {T.tipos[it.type]}</a>
+          <p class="etiqueta etiqueta--sol">
+            {clase(lang, it.kind) || T.tipo[it.type]}
+            {it.date && <><span class="etiqueta__sep" aria-hidden="true">•</span>{fecha(it.date, lang)}</>}
+            {it.source && <><span class="etiqueta__sep" aria-hidden="true">•</span>{it.source}</>}
+          </p>
+          <h1 class:list={['titular', tam]} lang={L.idiomaTexto !== lang ? L.idiomaTexto : undefined}>{L.title}</h1>
+          {
+            it.lang !== lang && (
+              <p class="original">
+                <span class="etiqueta">{originalEn(lang, it.lang)}</span>
+                {L.traducido && <span lang={it.lang}>{it.title}</span>}
+              </p>
+            )
+          }
+          {
+            esYouTube && (
+              <div class:list={['reproductor', it.short && 'reproductor--vertical']} data-yt={it.youtubeId} data-titulo={it.title}>
+                <button type="button" class="reproductor__boton" style={fondo}>
+                  <span class="video__play" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 20 20"><path d="M6 3l12 7-12 7z" fill="currentColor" /></svg>
+                  </span>
+                  <span>{T.reproducir}{it.duration ? ` · ${duracion(it.duration)}` : ''}</span>
+                </button>
+              </div>
+            )
+          }
+        </div>
+      </div>
+    </header>
+
+    <section class="seccion">
+      <div class="contenedor contenedor--angosto">
+        <div class="pub">
+          <div class="pub__cuerpo">
+            {L.summary && <p class="pub__resumen" lang={L.idiomaResumen !== lang ? L.idiomaResumen : undefined}>{L.summary}</p>}
+            {audio && <audio controls preload="none" src={audio} style="width:100%" />}
+            {cuerpo.map((p) => <p>{p}</p>)}
+            <div class="pub__acciones">
+              {
+                enlacePrincipal && (
+                  <a class="boton" href={enlacePrincipal} target="_blank" rel="noopener">
+                    {esYouTube ? T.cta.youtube : T.cta[it.type]} ↗
+                  </a>
+                )
+              }
+              {pdf && <a class="boton boton--linea" href={pdf} target="_blank" rel="noopener">{T.cta.pdf} ↗</a>}
+              {repo && <a class="boton boton--linea" href={repo} target="_blank" rel="noopener">{T.cta.repo} ↗</a>}
+            </div>
+          </div>
+
+          <aside class="ficha" aria-label={T.ficha}>
+            <h2 class="seccion__rotulo">{T.ficha}</h2>
+            <dl>
+              <div><dt>{T.f.tipo}</dt><dd>{clase(lang, it.kind) || T.tipo[it.type]}</dd></div>
+              {it.date && <div><dt>{T.f.fecha}</dt><dd>{fecha(it.date, lang)}</dd></div>}
+              {it.source && <div><dt>{T.f.fuente}</dt><dd>{it.source}</dd></div>}
+              {autores.length > 0 && <div><dt>{T.f.autores}</dt><dd>{autores.join(', ')}</dd></div>}
+              <div><dt>{T.f.idioma}</dt><dd style="text-transform:capitalize">{nombreIdioma(lang, it.lang)}</dd></div>
+              {it.duration && <div><dt>{T.f.duracion}</dt><dd>{duracion(it.duration)}</dd></div>}
+              {it.doi && <div><dt>{T.f.doi}</dt><dd><a href={`https://doi.org/${it.doi}`} target="_blank" rel="noopener">{it.doi}</a></dd></div>}
+              {
+                (it.topics || []).length > 0 && (
+                  <div>
+                    <dt>{T.f.temas}</dt>
+                    <dd>
+                      {it.topics.map((tm, i) => (
+                        <>
+                          {i > 0 && ' · '}
+                          <a href={ruta(lang, `tema/${tm}`)}>{T.temas[tm] || tm}</a>
+                        </>
+                      ))}
+                    </dd>
+                  </div>
+                )
+              }
+            </dl>
+            <button type="button" class="ficha__copiar" data-copiar data-ok={T.copiado}>{T.compartir}</button>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </article>
+
+  {
+    rel.length > 0 && (
+      <section class="seccion seccion--suave">
+        <div class="contenedor">
+          <div class="seccion__cab">
+            <h2 class="seccion__rotulo">{T.relacionado}</h2>
+          </div>
+          <div class="tarjetas">
+            {rel.map((o) => <Tarjeta it={o} lang={lang} />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <script is:inline>
+    (function () {
+      // El video de YouTube se carga recién al tocar "Reproducir": la página
+      // abre rápido y no pide nada a YouTube si la persona no lo quiere.
+      document.querySelectorAll('[data-yt]').forEach(function (caja) {
+        var boton = caja.querySelector('button');
+        boton.addEventListener('click', function () {
+          var f = document.createElement('iframe');
+          f.src = 'https://www.youtube-nocookie.com/embed/' + caja.getAttribute('data-yt') + '?autoplay=1&rel=0';
+          f.title = caja.getAttribute('data-titulo');
+          f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+          f.allowFullscreen = true;
+          caja.replaceChild(f, boton);
+        });
+      });
+      var copiar = document.querySelector('[data-copiar]');
+      if (copiar) {
+        copiar.addEventListener('click', function () {
+          var original = copiar.textContent;
+          function listo() {
+            copiar.textContent = copiar.getAttribute('data-ok');
+            setTimeout(function () {
+              copiar.textContent = original;
+            }, 1800);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(location.href).then(listo, listo);
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = location.href;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            listo();
+          }
+        });
+      }
+    })();
+  </script>
+</Base>

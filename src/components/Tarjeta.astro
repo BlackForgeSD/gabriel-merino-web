@@ -1,0 +1,21 @@
+---
+import { ruta, fecha, localizado } from '../lib/contenido.js';
+import { t, clase } from '../i18n/ui.js';
+const { it, lang, nivel = 'h3' } = Astro.props;
+const T = t(lang);
+const L = localizado(it, lang);
+const H = nivel;
+---
+
+<article class="tarjeta">
+  <p class="meta">
+    <span>{clase(lang, it.kind) || T.tipo[it.type]}</span>
+    <span>{fecha(it.date, lang)}</span>
+    {it.lang !== lang && <span>{it.lang}</span>}
+  </p>
+  <H class="tarjeta__titulo">
+    <a href={ruta(lang, `p/${it.id}`)} lang={L.idiomaTexto !== lang ? L.idiomaTexto : undefined}>{L.title}</a>
+  </H>
+  {L.summary && <p class="tarjeta__resumen" lang={L.idiomaResumen !== lang ? L.idiomaResumen : undefined}>{L.summary}</p>}
+  <p class="tarjeta__fuente">{it.source}</p>
+</article>

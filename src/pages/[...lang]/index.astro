@@ -1,0 +1,173 @@
+---
+import Base from '../../layouts/Base.astro';
+import Tarjeta from '../../components/Tarjeta.astro';
+import Fila from '../../components/Fila.astro';
+import Video from '../../components/Video.astro';
+import Libro from '../../components/Libro.astro';
+import {
+  rutasIdioma, items, destacada, deTipo, temasConConteo, sitio, ruta, enlaceArchivo, fecha, localizado, SECCIONES, IDIOMA_BASE,
+} from '../../lib/contenido.js';
+import { t, clase, originalEn } from '../../i18n/ui.js';
+
+export const getStaticPaths = rutasIdioma;
+
+const lang = Astro.params.lang || IDIOMA_BASE;
+const T = t(lang);
+
+const hero = destacada;
+const H = localizado(hero, lang);
+const ultimo = items.filter((it) => it.id !== hero.id && it.type !== 'video').slice(0, 6);
+const academico = deTipo('academico').filter((it) => it.id !== hero.id).slice(0, 6);
+const videos = deTipo('video').filter((it) => !it.short && it.id !== hero.id).slice(0, 6);
+const libros = deTipo('libro');
+const conPublicaciones = new Set(temasConConteo.map((x) => x.tema));
+const temas = (sitio.temasPortada || []).filter((tm) => conPublicaciones.has(tm));
+const idiomasContenido = new Set(items.map((it) => it.lang)).size;
+---
+
+<Base lang={lang} camino="">
+  <section class="portada oscuro">
+    <div class="contenedor">
+      <div class="portada__cuerpo">
+        <p class="etiqueta etiqueta--sol">
+          {clase(lang, hero.kind) || T.tipo[hero.type]}
+          {hero.date && <><span class="etiqueta__sep" aria-hidden="true">•</span>{fecha(hero.date, lang)}</>}
+          {hero.source && <><span class="etiqueta__sep" aria-hidden="true">•</span>{hero.source}</>}
+          {
+            hero.lang !== lang ? (
+              <>
+                <span class="etiqueta__sep" aria-hidden="true">•</span>
+                {originalEn(lang, hero.lang)}
+              </>
+            ) : null
+          }
+        </p>
+        <h1 class="titular titular--xl">
+          <a href={ruta(lang, `p/${hero.id}`)} lang={H.idiomaTexto !== lang ? H.idiomaTexto : undefined}>{H.title}</a>
+        </h1>
+        {H.summary && <p class="bajada" lang={H.idiomaResumen !== lang ? H.idiomaResumen : undefined}>{H.summary}</p>}
+        <div class="portada__acciones">
+          <a class="boton" href={ruta(lang, `p/${hero.id}`)}>
+            <svg class="boton__icono" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1l11 6-11 6z" fill="currentColor"></path></svg>
+            {T.cta[hero.type]}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {
+    temas.length > 0 && (
+      <nav class="temas" aria-label={T.temasTitulo}>
+        <div class="contenedor">
+          <div class="temas__fila">
+            <span class="temas__titulo">{T.temasTitulo}</span>
+            {temas.map((tm) => (
+              <a href={ruta(lang, `tema/${tm}`)}>{T.temas[tm]}</a>
+            ))}
+          </div>
+        </div>
+      </nav>
+    )
+  }
+
+  <section class="seccion">
+    <div class="contenedor">
+      <div class="seccion__cab">
+        <h2 class="seccion__rotulo">{T.ultimo}</h2>
+        <a class="enlace" href={ruta(lang, 'archivo')}>{T.verArchivo} →</a>
+      </div>
+      <div class="tarjetas">
+        {ultimo.map((it) => <Tarjeta it={it} lang={lang} />)}
+      </div>
+    </div>
+  </section>
+
+  {
+    videos.length > 0 && (
+      <section class="seccion oscuro">
+        <div class="contenedor">
+          <div class="seccion__cab">
+            <h2 class="seccion__rotulo">{T.tipos.video}</h2>
+            <span style="display:flex;flex-wrap:wrap;gap:0 28px">
+              {sitio.redes.youtube && (
+                <a class="enlace" href={sitio.redes.youtube} target="_blank" rel="noopener">
+                  {T.verCanal} ↗
+                </a>
+              )}
+              <a class="enlace" href={ruta(lang, SECCIONES.video)}>
+                {T.verTodo} →
+              </a>
+            </span>
+          </div>
+          <div class="videos">
+            {videos.map((it) => (
+              <Video it={it} lang={lang} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    academico.length > 0 && (
+      <section class="seccion">
+        <div class="contenedor">
+          <div class="seccion__cab">
+            <h2 class="seccion__rotulo">{T.tipos.academico}</h2>
+            <a class="enlace" href={ruta(lang, SECCIONES.academico)}>
+              {T.verTodo} →
+            </a>
+          </div>
+          <ul class="filas">
+            {academico.map((it) => (
+              <Fila it={it} lang={lang} />
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    libros.length > 0 && (
+      <section class="seccion seccion--suave">
+        <div class="contenedor">
+          <div class="seccion__cab">
+            <h2 class="seccion__rotulo">{T.tipos.libro}</h2>
+            <a class="enlace" href={ruta(lang, SECCIONES.libro)}>
+              {T.verTodo} →
+            </a>
+          </div>
+          <div class="libros">
+            {libros.slice(0, 6).map((it) => (
+              <Libro it={it} lang={lang} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="seccion">
+    <div class="contenedor">
+      <div class="sobre-franja">
+        <div>
+          {sitio.foto && <img class="sobre-franja__foto" src={enlaceArchivo(sitio.foto)} alt="Gabriel Merino" loading="lazy" />}
+          <h2 class="titular titular--m">{T.sobreLema}</h2>
+        </div>
+        <div class="sobre-franja__texto">
+          <p class="bajada">{T.sobreCorto}</p>
+          <div class="numeros">
+            <div><div class="numero__valor">{items.length}</div><div class="numero__rotulo">{T.numeros.publicaciones}</div></div>
+            <div><div class="numero__valor">{libros.length}</div><div class="numero__rotulo">{T.numeros.libros}</div></div>
+            <div><div class="numero__valor">{deTipo('video').length}</div><div class="numero__rotulo">{T.numeros.videos}</div></div>
+            <div><div class="numero__valor">{idiomasContenido}</div><div class="numero__rotulo">{T.numeros.idiomas}</div></div>
+          </div>
+          <a class="boton boton--linea" href={ruta(lang, 'sobre')}>{T.bioCompleta} →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

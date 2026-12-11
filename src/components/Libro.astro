@@ -1,0 +1,29 @@
+---
+import { ruta, anio, localizado, enlaceArchivo } from '../lib/contenido.js';
+import { t } from '../i18n/ui.js';
+const { it, lang } = Astro.props;
+const T = t(lang);
+const L = localizado(it, lang);
+const otros = (it.authors || []).filter((a) => a !== 'Gabriel Merino');
+const tituloCorto = (it.title.match(/^[^.:?]+\??/) || [it.title])[0].trim();
+---
+
+<article class="libro">
+  <a href={ruta(lang, `p/${it.id}`)} class:list={['libro__tapa', it.image && 'libro__tapa--imagen']} aria-hidden="true" tabindex="-1">
+    {
+      it.image ? (
+        <img src={enlaceArchivo(it.image)} alt="" loading="lazy" />
+      ) : (
+        <>
+          <span class="libro__tapa-titulo">{tituloCorto}</span>
+          <span class="libro__tapa-pie">{anio(it.date)}</span>
+        </>
+      )
+    }
+  </a>
+  <div class="libro__info">
+    <p class="meta"><span>{anio(it.date)}</span><span>{(it.source || '').split('(')[0].trim()}</span></p>
+    <h3 class="libro__titulo"><a href={ruta(lang, `p/${it.id}`)}>{L.title}</a></h3>
+    {otros.length > 0 && <p class="libro__dato">{T.con} {otros.join(', ')}</p>}
+  </div>
+</article>
