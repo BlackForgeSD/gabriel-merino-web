@@ -17,9 +17,14 @@ const publicadas = datos.items
 export const items = publicadas;
 export const porId = new Map(publicadas.map((it) => [it.id, it]));
 
+/** Notas de terceros donde solo es una de las voces citadas: están en el archivo, pero no encabezan la portada. */
+export const esPropia = (it) => it.kind !== 'Declaraciones';
+
 /** Publicación de portada: la elegida en el panel o, si no hay, la más reciente con fecha completa. */
 export const destacada =
-  porId.get(datos.destacada) || publicadas.find((it) => (it.date || '').length === 10 && !it.short) || publicadas[0];
+  porId.get(datos.destacada) ||
+  publicadas.find((it) => (it.date || '').length === 10 && !it.short && esPropia(it)) ||
+  publicadas[0];
 
 export const deTipo = (tipo) => publicadas.filter((it) => it.type === tipo);
 export const deTema = (tema) => publicadas.filter((it) => (it.topics || []).includes(tema));

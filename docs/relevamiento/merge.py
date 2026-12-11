@@ -10,7 +10,7 @@ Fuentes, en orden de prioridad:
 Los ítems sin verificar o descartados quedan en research/revisar.json.
 """
 import json, os, re, sys, unicodedata, difflib, datetime
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, parse_qsl, urlencode
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
@@ -81,8 +81,11 @@ def url_norm(u):
     q = ''
     if 'youtube' in host and yt_id(u):
         return 'yt:' + yt_id(u)
-    if 'memoria.fahce' in host:
-        q = '?' + p.query
+    # La consulta se conserva (hay sitios que identifican la nota ahí: noticia.php?noti_id=…, ?p=…),
+    # sin los parámetros de seguimiento.
+    pares = [(k, v) for k, v in parse_qsl(p.query) if not k.lower().startswith('utm_') and k.lower() not in ('fbclid', 'gclid', 'si', 'ref', 'feature')]
+    if pares:
+        q = '?' + urlencode(sorted(pares))
     return host + p.path.rstrip('/') + q
 
 
@@ -223,7 +226,9 @@ def main():
                      'Este script lo regenera desde cero y los pisaría. Si de verdad querés hacerlo: --forzar')
     fuentes = [('memoria', 'memoria.json'), ('youtube', 'youtube.json'), ('tektonikos', 'tektonikos.json'), ('papers', 'papers.json'), ('books', 'books.json'),
                ('intl', 'intl.json'), ('media', 'media.json'), ('media', 'media_sin_fecha.json'), ('media', 'extra_videos.json'),
-               ('press', 'press.json')]
+               ('press', 'press.json'),
+               # Segunda ronda (diciembre de 2026): TV, radio, prensa y medios de afuera que no entraron en la primera.
+               ('media2', 'ronda2_media.json'), ('press2', 'ronda2_press.json'), ('intl2', 'ronda2_intl.json')]
     # Datos de YouTube leídos de la página de cada video: fecha de publicación, duración y canal.
     meta_yt = {}
     ruta_meta = os.path.join(AQUI, 'yt_meta.txt')
@@ -321,6 +326,10 @@ def main():
         t = it['title'].replace('«', '“').replace('»', '”')
         if t.endswith('EE.UU'):
             t += '.'
+        if it.get('source', '').startswith('Xinhua'):
+            # Las etiquetas de género de la agencia no son parte del título.
+            t = re.sub(r'^(\(Franja y Ruta\) )?(Especial|Resumen|Comentario|Entrevista|Enfoque|Xinhua Commentary|Interview|Feature): ', '', t)
+            t = t[:1].upper() + t[1:]
         it['title'] = t
         c = correcciones.get(it['id'])
         if not c:

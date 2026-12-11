@@ -21,7 +21,7 @@ const CLASES = {
   nota: ['Columna', 'Entrevista'],
   academico: ['Artículo', 'Capítulo de libro', 'Ponencia', 'Documento de trabajo', 'Reseña', 'Tesis'],
   libro: ['Libro'],
-  video: ['Análisis', 'Entrevista', 'Conferencia', 'Panel', 'Short'],
+  video: ['Análisis', 'Entrevista', 'Conferencia', 'Panel', 'Clase', 'Short'],
   radio: ['Entrevista', 'Columna', 'Podcast'],
 };
 const CAMPOS = {
