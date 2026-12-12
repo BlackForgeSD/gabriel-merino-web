@@ -20,8 +20,10 @@ Cada cambio en `main`, incluidos los que hace el panel, vuelve a publicar el sit
 Requiere que el repo sea público o que la organización tenga un plan pago.
 
 1. **Settings → Pages → Source: GitHub Actions**.
-2. **Settings → Secrets and variables → Actions → Variables**: crear `PUBLICAR_EN_GITHUB_PAGES` con el valor `si`.
+2. Que exista el archivo `.github/publicar-en-pages` (ya está en el repo; también sirve la variable `PUBLICAR_EN_GITHUB_PAGES` = `si`).
 3. Correr el workflow **Publicar sitio** a mano la primera vez (pestaña Actions).
+
+Hoy el repo está así, como **vista previa** en `https://blackforgesd.github.io/gabriel-merino-web/`. Mientras `url` esté vacío en `content/sitio.json`, todas las páginas llevan `noindex` para que los buscadores no la indexen. Al pasar a Cloudflare, borrar `.github/publicar-en-pages`.
 
 Con esta opción el panel muestra «Ya está en el sitio» cuando la publicación termina.
 

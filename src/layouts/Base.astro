@@ -31,6 +31,9 @@ const nav = [
   ['radio', SECCIONES.radio],
   ['sobre', 'sobre'],
 ];
+// Mientras no esté cargada la dirección definitiva (content/sitio.json → url), el sitio es una
+// vista previa: se les pide a los buscadores que no lo indexen.
+const enPrueba = !sitio.url;
 const etiquetaIdioma = { es: 'ES', pt: 'PT', en: 'EN', zh: '中文' };
 const redes = [
   ['X', sitio.redes.x],
@@ -49,7 +52,7 @@ const redes = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{tituloCompleto}</title>
     <meta name="description" content={desc} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {(noindex || enPrueba) && <meta name="robots" content="noindex" />}
     {!noindex && <link rel="canonical" href={absoluta(lang)} />}
     {!noindex && IDIOMAS.map((l) => <link rel="alternate" hreflang={HTML_LANG[l]} href={absoluta(l)} />)}
     {!noindex && <link rel="alternate" hreflang="x-default" href={absoluta(IDIOMA_BASE)} />}

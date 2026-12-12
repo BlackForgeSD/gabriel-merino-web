@@ -1,8 +1,9 @@
 name: Publicar sitio
 
 # Revisa el contenido y construye el sitio en cada cambio.
-# Si el repositorio tiene la variable PUBLICAR_EN_GITHUB_PAGES = si,
-# además lo publica en GitHub Pages. (Con Cloudflare no hace falta: ver docs/PUESTA-EN-MARCHA.md)
+# Si existe el archivo .github/publicar-en-pages (o el repositorio tiene la variable
+# PUBLICAR_EN_GITHUB_PAGES = si), además lo publica en GitHub Pages.
+# Con Cloudflare no hace falta: se borra ese archivo. Ver docs/PUESTA-EN-MARCHA.md
 
 on:
   push:
@@ -28,10 +29,23 @@ jobs:
   construir:
     name: Revisar y construir
     runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.destino.outputs.pages }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.sha }}
+
+      - name: ¿Se publica en GitHub Pages?
+        id: destino
+        env:
+          VARIABLE: ${{ vars.PUBLICAR_EN_GITHUB_PAGES }}
+        run: |
+          if [ "$VARIABLE" = "si" ] || [ -f .github/publicar-en-pages ]; then
+            echo "pages=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "pages=no" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -45,7 +59,7 @@ jobs:
 
       - name: Datos de GitHub Pages
         id: pages
-        if: vars.PUBLICAR_EN_GITHUB_PAGES == 'si'
+        if: steps.destino.outputs.pages == 'si'
         uses: actions/configure-pages@v5
 
       - name: Construir
@@ -53,10 +67,10 @@ jobs:
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          PANEL_PUBLICACION: ${{ vars.PUBLICAR_EN_GITHUB_PAGES == 'si' && 'github' || 'otro' }}
+          PANEL_PUBLICACION: ${{ steps.destino.outputs.pages == 'si' && 'github' || 'otro' }}
 
       - name: Guardar el sitio construido
-        if: vars.PUBLICAR_EN_GITHUB_PAGES == 'si'
+        if: steps.destino.outputs.pages == 'si'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -64,7 +78,7 @@ jobs:
   publicar:
     name: Publicar en GitHub Pages
     needs: construir
-    if: vars.PUBLICAR_EN_GITHUB_PAGES == 'si'
+    if: needs.construir.outputs.pages == 'si'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

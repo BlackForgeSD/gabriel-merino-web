@@ -1,0 +1,2 @@
+Mientras este archivo exista, el workflow «Publicar sitio» sube el sitio a GitHub Pages.
+Borrarlo cuando el sitio pase a Cloudflare (ver docs/PUESTA-EN-MARCHA.md).
