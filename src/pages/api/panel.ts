@@ -1,14 +1,23 @@
 import type { APIRoute } from 'astro';
 import { ZodError } from 'zod';
 import { esEditor } from '../../server/auth.ts';
-import { estadoPanel, variable } from '../../server/db.ts';
+import { entradaEditor, estadoPanel, variable } from '../../server/db.ts';
+import { traductorActivo } from '../../server/traducir.ts';
 import { guardar, Conflicto } from '../../server/editor.ts';
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
 
-export const GET: APIRoute = async ({ request }) =>
-  (await esEditor(request)) ? json(await estadoPanel()) : json({}, 401);
+export const GET: APIRoute = async ({ request, url }) => {
+  if (!(await esEditor(request))) return json({}, 401);
+  const id = url.searchParams.get('id');
+  if (id) {
+    const ficha = await entradaEditor(id);
+    return ficha ? json(ficha) : json({}, 404);
+  }
+  const estado = await estadoPanel(url.searchParams.has('lista'));
+  return json({ ...estado, traductor: traductorActivo() });
+};
 
 export const POST: APIRoute = async ({ request }) => {
   if (request.headers.get('origin') !== new URL(variable('SITE_URL')).origin) return json({}, 403);

@@ -1461,3 +1461,24 @@ a.pastilla {
     transition: none !important;
   }
 }
+
+/* El editor y la página de lectura comparten formato. */
+.texto-nota {
+  overflow-wrap: anywhere;
+}
+.texto-nota > * + *, .texto-nota blockquote > * + * { margin-top: 1em; }
+.texto-nota :is(h2, h3) { font-family: var(--f-titular); line-height: 1.2; }
+.texto-nota h2 { font-size: 1.5em; }
+.texto-nota h3 { font-size: 1.2em; }
+.texto-nota blockquote {
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding-left: 1.1em;
+  border-left: 4px solid var(--patrio);
+  color: var(--texto-2);
+}
+.texto-nota ul { list-style: disc; }
+.texto-nota ol { list-style: decimal; }
+.texto-nota :is(ul, ol) { padding-left: 1.6em; }
+.texto-nota li + li { margin-top: .35em; }
+.texto-nota a { color: var(--patrio); text-decoration: underline; text-underline-offset: 3px; }

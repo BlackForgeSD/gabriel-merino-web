@@ -39,9 +39,16 @@ export async function config(client: Reader, lock = false) {
   return result.rows[0];
 }
 
-export async function entradas(client: Reader, soloPublicadas: boolean) {
+export async function entradaEditor(id: string) {
+  const { rows } = await db.execute<{ datos: Item }>(sql`SELECT datos FROM publicaciones WHERE id = ${id}`);
+  return rows[0]?.datos;
+}
+
+export async function entradas(client: Reader, soloPublicadas: boolean, soloLista = false) {
+  // No enviar los textos completos en cuatro idiomas al abrir el panel.
+  const campos = soloLista ? sql`datos - ARRAY['body', 'bodyHtml', 'summary', 'i18n']` : sql`datos`;
   const result = await client.execute<{ datos: Item }>(sql`
-    SELECT datos FROM publicaciones
+    SELECT ${campos} AS datos FROM publicaciones
     ${soloPublicadas ? sql`WHERE datos->>'status' = 'publicado'` : sql``}
     ORDER BY orden DESC`);
   return result.rows.map((row) => row.datos);
@@ -70,14 +77,14 @@ export async function modificar(fn: (tx: Reader, cfg: Config) => Promise<boolean
   });
 }
 
-export async function estadoPanel() {
+export async function estadoPanel(soloLista = false) {
   return db.transaction(
     async (tx) => {
       const { revision, sitio, destacada, ocultos } = await config(tx);
       return {
         revision,
         sitio,
-        pub: { destacada, youtubeOcultos: ocultos, items: await entradas(tx, false) },
+        pub: { destacada, youtubeOcultos: ocultos, items: await entradas(tx, false, soloLista) },
       };
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },

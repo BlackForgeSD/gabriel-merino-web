@@ -1,3 +1,6 @@
+import { traducciones } from './traducciones.js';
+import { h } from './dom.js';
+import { editorTexto, cerrarEditores, desdeTextoPlano } from './editor.js';
 import { TIPOS, TEMAS } from '../lib/taxonomia.js';
 import { ui } from '../i18n/ui.js';
 const raiz = document.getElementById('panel');
@@ -12,14 +15,13 @@ const CLASES = {
   radio: ['Entrevista', 'Columna', 'Podcast'],
 };
 const CAMPOS = {
-  nota: { fuente: 'Medio', fuentePh: 'Tektónikos, Página/12, Perfil…', link: 'Link a la nota', ayuda: 'Pegá la dirección de la nota tal como aparece en el navegador.' },
+  nota: { fuente: 'Medio', fuentePh: 'Tektónikos, Página/12, Perfil…', link: 'Link a la nota (opcional)', ayuda: 'Si la publicás acá, dejá el enlace vacío y escribí en «Texto de la nota».' },
   academico: { fuente: 'Revista, libro o evento', fuentePh: 'Lua Nova, n.º 126', link: 'Link o DOI', ayuda: 'Si está en acceso abierto, con el link alcanza. También podés subir el PDF.', archivo: 'pdf', archivoRotulo: 'PDF del texto (opcional)', acepta: '.pdf' },
   libro: { fuente: 'Editorial', fuentePh: 'CLACSO / Batalla de Ideas', link: 'Link para leer o comprar', ayuda: 'Puede ser la biblioteca de CLACSO, la editorial o una librería.', archivo: 'image', archivoRotulo: 'Imagen de tapa (opcional)', acepta: '.jpg,.jpeg,.png,.webp' },
   video: { fuente: 'Canal o programa', fuentePh: 'YouTube · Gabriel Merino 2050', link: 'Link de YouTube', ayuda: 'Pegá el link del video y se va a poder ver dentro del sitio. Los videos de tus dos canales entran solos una vez por día.' },
   radio: { fuente: 'Programa y radio', fuentePh: 'Modo Fontevecchia · Radio Perfil', link: 'Link a la entrevista', ayuda: 'Si no hay link, subí el audio.', archivo: 'audio', archivoRotulo: 'Archivo de audio (opcional)', acepta: '.mp3,.m4a,.ogg' },
 };
 const IDIOMAS = [['es', 'Español'], ['pt', 'Português'], ['en', 'English'], ['zh', '中文'], ['fr', 'Français'], ['it', 'Italiano'], ['ru', 'Русский']];
-const TRADUCIBLES = [['pt', 'Portugués'], ['en', 'Inglés'], ['zh', 'Chino']];
 const MAX_LISTA = 300;
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const TEMA = ui.es.temas;
@@ -39,23 +41,6 @@ const estado = {
 };
 
 /* ------------------------------------------------------------------ utilidades */
-
-function h(etiqueta, props, ...hijos) {
-  const el = document.createElement(etiqueta);
-  for (const [k, v] of Object.entries(props || {})) {
-    if (v == null || v === false) continue;
-    if (k === 'class') el.className = v;
-    else if (k === 'dataset') Object.assign(el.dataset, v);
-    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
-    else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'hidden' || k === 'selected') el[k] = v;
-    else el.setAttribute(k, v === true ? '' : String(v));
-  }
-  for (const hijo of hijos.flat(Infinity)) {
-    if (hijo == null || hijo === false) continue;
-    el.append(hijo.nodeType ? hijo : document.createTextNode(String(hijo)));
-  }
-  return el;
-}
 
 const sinAcentos = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -121,8 +106,9 @@ async function pedir(url, datos) {
 }
 
 async function cargar() {
-  const {revision, pub, sitio} = await pedir('/api/panel');
+  const {revision, pub, sitio, traductor} = await pedir('/api/panel?lista=1');
   estado.revision = revision;
+  estado.traductor = traductor;
   estado.pub = {datos:pub};
   estado.sitio = {datos:sitio};
   estado.vista = 'lista';
@@ -256,6 +242,7 @@ function pintarAviso() {
 }
 
 function pintar() {
+  cerrarEditores();
   const pestanas = [
     ['lista', 'Publicaciones'],
     ['form', estado.editando ? 'Editar' : 'Nueva publicación'],
@@ -458,9 +445,23 @@ function pintarConAviso() {
 
 /* ------------------------------------------------------------------ formulario */
 
-function abrirFormulario(id) {
+async function abrirFormulario(id) {
   if (estado.ocupado) return;
-  const base = id ? estado.pub.datos.items.find((it) => it.id === id) : null;
+  let base = null;
+  if (id) {
+    estado.ocupado = true;
+    try {
+      base = await pedir('/api/panel?id=' + encodeURIComponent(id));
+      // Conservar la ficha completa para detectar ediciones simultáneas al guardar.
+      const items = estado.pub.datos.items;
+      items[items.findIndex((it) => it.id === id)] = base;
+    } catch (e) {
+      avisar('error', mensajeError(e));
+      return;
+    } finally {
+      estado.ocupado = false;
+    }
+  }
   estado.editando = base ? base.id : null;
   const [a, m, d] = base && base.date ? base.date.split('-') : ['', '', ''];
   estado.borrador = {
@@ -476,7 +477,7 @@ function abrirFormulario(id) {
     authors: base ? (base.authors || []).join(', ') : '',
     topics: base ? [...(base.topics || [])] : [],
     summary: base ? base.summary || '' : '',
-    body: base ? base.body || '' : '',
+    bodyHtml: base?.bodyHtml || desdeTextoPlano(base?.body),
     i18n: base && base.i18n ? JSON.parse(JSON.stringify(base.i18n)) : {},
     archivos: { pdf: (base && base.pdf) || '', image: (base && base.image) || '', audio: (base && base.audio) || '' },
     fotos: [...(base?.photos || [])],
@@ -528,7 +529,7 @@ function vistaFormulario() {
   );
   const selIdioma = h(
     'select',
-    { class: 'p-campo', id: 'f-idioma', onchange: (ev) => { b.lang = ev.target.value; } },
+    { class: 'p-campo', id: 'f-idioma', onchange: (ev) => { b.lang = ev.target.value; estado.sucio = true; pintar(); } },
     IDIOMAS.map(([c, n]) => h('option', { value: c, selected: b.lang === c }, n)),
   );
   const selMes = h(
@@ -588,33 +589,16 @@ function vistaFormulario() {
     ),
   );
 
-  const traducciones = h(
-    'details',
-    { class: 'p-plegable' },
-    h('summary', null, 'Traducciones del título y el resumen (opcional)'),
-    h('p', { class: 'p-ayuda' }, 'El resumen de arriba es el que se ve en español. Si dejás vacías estas casillas, en los otros idiomas se muestra el título original con el aviso «Original en español».'),
-    [['es', 'Español'], ...TRADUCIBLES].map(([c, n]) => {
-      const conTitulo = c !== b.lang; // el título original ya está arriba
-      const conResumen = c !== 'es'; // el resumen en español ya está arriba
-      if (!conTitulo && !conResumen) return null;
-      b.i18n[c] = b.i18n[c] || {};
-      return h(
-        'div',
-        { class: 'p-grupo' },
-        conTitulo && h('label', { class: 'p-rotulo', for: `f-tr-t-${c}` }, `${n}: título`),
-        conTitulo && h('input', { class: 'p-campo', id: `f-tr-t-${c}`, value: b.i18n[c].title || '', oninput: (ev) => { b.i18n[c].title = ev.target.value; } }),
-        conResumen && h('label', { class: 'p-rotulo', for: `f-tr-r-${c}` }, `${n}: resumen`),
-        conResumen && h('textarea', { class: 'p-campo', id: `f-tr-r-${c}`, rows: 3, oninput: (ev) => { b.i18n[c].summary = ev.target.value; } }, b.i18n[c].summary || ''),
-      );
-    }),
-  );
-
+  const nombreTexto = b.type === 'nota' ? 'Texto de la nota' : 'Texto completo o transcripción';
   const textoCompleto = h(
     'details',
-    { class: 'p-plegable', open: !!b.body },
-    h('summary', null, 'Texto completo o transcripción (opcional)'),
-    h('textarea', { class: 'p-campo', id: 'f-cuerpo', rows: 12, 'aria-label': 'Texto completo', oninput: (ev) => { b.body = ev.target.value; } }, b.body),
-    h('p', { class: 'p-ayuda' }, 'Dejá una línea en blanco entre párrafos.'),
+    { class: 'p-plegable', open: b.type === 'nota' || !!b.bodyHtml },
+    h('summary', null, nombreTexto + ' (opcional)'),
+    h('p', { class: 'p-ayuda' }, 'Escribí o pegá el texto. Seleccioná una parte para darle formato o agregarle un enlace.'),
+    editorTexto('f-cuerpo', nombreTexto, b.lang, b.bodyHtml, (html) => {
+      b.bodyHtml = html;
+      estado.sucio = true;
+    }).elemento,
   );
 
   let pedido = '';
@@ -729,12 +713,12 @@ function vistaFormulario() {
     h(
       'div',
       { class: 'p-grupo' },
-      h('label', { class: 'p-rotulo', for: 'f-resumen' }, 'Resumen (opcional)'),
+      h('label', { class: 'p-rotulo', for: 'f-resumen' }, 'Resumen en español (opcional)'),
       h('textarea', { class: 'p-campo', id: 'f-resumen', rows: 4, placeholder: 'Dos o tres líneas alcanzan.', oninput: (ev) => { b.summary = ev.target.value; } }, b.summary),
     ),
 
     textoCompleto,
-    traducciones,
+    traducciones(b, estado),
     error,
     h(
       'div',
@@ -783,12 +767,14 @@ async function guardarFormulario(b, como, cfg) {
   }
   const previo = editando ? d.items.find((it) => it.id === editando) : null;
   if (editando && !previo) throw new Error('Esta publicación fue borrada desde otro lugar mientras la editabas. Copiá el texto que necesites y cargala de nuevo.');
-  // Traducciones: se parte de lo que había y se pisa solo lo que el formulario muestra.
-  const i18n = JSON.parse(JSON.stringify((previo && previo.i18n) || {}));
+  const i18n = {};
   for (const [c, v] of Object.entries(b.i18n || {})) {
-    const limpio = limpiar({ ...(i18n[c] || {}), title: c === b.lang ? '' : (v.title || '').trim(), summary: c === 'es' ? '' : (v.summary || '').trim() });
+    const limpio = limpiar({
+      title: v.title?.trim(),
+      summary: v.summary?.trim(),
+      bodyHtml: v.bodyHtml,
+    });
     if (Object.keys(limpio).length) i18n[c] = limpio;
-    else delete i18n[c];
   }
   let id = previo ? previo.id : slug(titulo);
   if (!previo) {
@@ -797,7 +783,7 @@ async function guardarFormulario(b, como, cfg) {
     for (let n = 2; usados.has(id); n++) id = `${baseId}-${n}`;
   }
   const resto = previo ? { ...previo } : { added: new Date().toISOString().slice(0, 10) };
-  for (const k of ['youtubeId', 'short', 'authors', 'i18n', 'summary', 'body', 'url', 'date', 'source', 'topics', 'kind']) delete resto[k];
+  for (const k of ['youtubeId', 'short', 'authors', 'i18n', 'summary', 'body', 'bodyHtml', 'url', 'date', 'source', 'topics', 'kind']) delete resto[k];
   const item = limpiar({
     ...resto,
     id,
@@ -817,7 +803,7 @@ async function guardarFormulario(b, como, cfg) {
     youtubeId: idYouTube(url),
     short: /\/shorts\//.test(url) || !!(previo && previo.short && previo.youtubeId === idYouTube(url)),
     summary: b.summary.trim(),
-    body: b.body.trim(),
+    bodyHtml: b.bodyHtml,
     topics: TEMAS.filter((tm) => b.topics.includes(tm)),
     i18n,
     status: como,

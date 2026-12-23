@@ -49,7 +49,7 @@ export function duracion(seg) {
 }
 
 /**
- * Título y resumen en el idioma pedido si hay traducción cargada; si no, el original.
+ * Cada campo se resuelve por separado. Si falta una traducción se utiliza el original.
  * Los resúmenes originales están siempre en español.
  */
 export function localizado(it, lang) {
@@ -59,13 +59,15 @@ export function localizado(it, lang) {
   return {
     title: tr.title || it.title,
     summary: trResumen || it.summary || '',
+    bodyHtml: tr.bodyHtml || it.bodyHtml || '',
+    idiomaCuerpo: tr.bodyHtml ? lang : it.lang,
     traducido,
     idiomaTexto: traducido ? lang : it.lang,
     idiomaResumen: trResumen ? lang : 'es',
   };
 }
 
-/** Texto plano a párrafos (el panel guarda el cuerpo como texto con líneas en blanco). */
+/** Compatibilidad con los cuerpos anteriores al editor enriquecido. */
 export const parrafos = (texto) =>
   String(texto || '')
     .split(/\n\s*\n/)

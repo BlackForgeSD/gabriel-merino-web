@@ -9,6 +9,17 @@
 5. Para recuperar el acceso, verificar el dominio de envío en Resend con los registros DNS indicados y desactivar el seguimiento de enlaces y aperturas. Crear una clave exclusiva del proyecto con permiso de envío limitado a ese dominio. En el servicio web de Railway, guardar la clave en `RESEND_API_KEY` y una dirección de ese dominio en `MAIL_FROM`. La API usa HTTPS y funciona en Railway Hobby.
 6. Configurar el dominio de la aplicación en Railway y los registros DNS que indique en Cloudflare. Verificar HTTPS y que los encabezados lleguen correctamente. Excluir de la caché el panel, API, medios y HTML dinámico. Se pueden cachear los recursos estáticos versionados de `/_astro/`.
 
+## Traducción opcional
+
+El editor y las traducciones manuales funcionan sin Azure. Para habilitar la generación automática en el servicio web de Railway, seguir estos pasos.
+
+1. En la cuenta de BlackForge, verificar en el portal que el recurso **Translator** sea de nivel gratuito **F0**. Si no está disponible, dejar desactivada la integración. No usar una clave de un recurso de pago.
+2. Configurar `AZURE_TRANSLATOR_KEY` como secreto y `AZURE_TRANSLATOR_REGION` con la región del recurso si es regional. Para el recurso global, dejar la región vacía. La aplicación llama por HTTPS al endpoint global de Translator con la API v3.
+3. Después de verificar el nivel, definir `AZURE_TRANSLATOR_TIER=F0`. Esta variable confirma la decisión del operador. **No consulta ni modifica la facturación de Azure**. Para deshabilitar la generación, retirar la variable y reiniciar la app. Nunca usar variables públicas, valores en Git ni credenciales en el navegador.
+4. Probar con un borrador ficticio. Verificar título, resumen y cuerpo en los tres destinos, enlaces, revisión manual y publicación. Revisar el consumo en Azure. No enviar material confidencial sin autorización.
+
+El panel admite generar desde español hasta 100.000 caracteres de cuerpo con formato y 12.000 de resumen. Cada idioma consume cuota. Las notas se dividen entre bloques completos para respetar el [límite de la API](https://learn.microsoft.com/en-us/azure/ai-services/translator/service-limits). Si un solo bloque excede el límite, hay que dividirlo. Si Azure rechaza el pedido o demora demasiado, se conservan los campos del formulario. Los fragmentos ya procesados pueden consumir cuota. No hay reintentos automáticos ni cambio automático a otro proveedor. Las visitas al sitio, la publicación y la sincronización de YouTube no generan pedidos de traducción.
+
 ## Importación y cuenta
 
 Antes del corte, verificar si hubo ediciones en la vista previa desde la creación de la rama. Incorporar cualquier actualización pública al archivo inicial y trasladar los adjuntos nuevos al bucket antes de importar. Los JSON históricos y el historial de Git siguen siendo públicos. Nunca guardar borradores en esos archivos.

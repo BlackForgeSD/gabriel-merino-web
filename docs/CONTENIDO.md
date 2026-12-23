@@ -35,15 +35,15 @@ Los resúmenes se escribieron a partir de cada fuente, con palabras propias. 18 
 
 ## Traducciones
 
-Todos los títulos y resúmenes están traducidos al portugués, al inglés y al chino. En esos idiomas el sitio muestra la traducción, marca el idioma original de cada publicación y, en la página de cada una, deja el título original debajo. Los textos completos no se traducen: el botón lleva siempre a la publicación original.
+Los títulos y resúmenes del archivo inicial están traducidos al portugués, al inglés y al chino. En esos idiomas el sitio muestra la traducción, marca el idioma original de cada publicación y, en la página de cada una, deja el título original debajo. Los enlaces externos conservan su destino. El panel permite crear versiones del texto completo de las notas alojadas aquí.
 
-Las traducciones las hizo Claude, sin revisión de un hablante nativo. Conviene que alguien que lea portugués y chino las mire antes de difundir el sitio en Brasil y en China, sobre todo:
+Las traducciones del archivo inicial las hizo Claude, sin revisión de un hablante nativo. Conviene que alguien que lea portugués y chino las mire antes de difundir el sitio en Brasil y en China, sobre todo:
 
 - **Chino**: los nombres de investigadores chinos quedaron en alfabeto latino (Jiang Tianjiao, Tang Yingxia, Wang Cuiwen, Wenmo Jin) porque las fuentes no traen los caracteres. Para las notas sobre Taiwán se usó la forma habitual en China continental (中国大陆与台湾, 台海). Dos titulares de entrevistas en medios argentinos son sensibles para un lector de China continental («La purga de disidentes…» y «El Partido Comunista chino convierte a Xi Jinping…»): están traducidos tal cual; si Gabriel prefiere no mostrarlos en chino, se borra esa traducción desde el panel y queda el título en español.
 - **Títulos ambiguos**: «El pulso global se reconfigura…» se leyó como pulseada; «¿Cuál mundo es el que parece estar en eclosión?» quedó como *hatching* / 破壳而出.
 - **Libros**: el título se tradujo cuando la publicación es el libro mismo; cuando el libro aparece citado en otro título o en un resumen, queda en español.
 
-Una traducción se corrige desde el panel: **Editar** → **Traducciones del título y el resumen**. Las publicaciones nuevas no se traducen solas: si no se cargan esas casillas, en los otros idiomas se ve el título original.
+Para revisar una traducción, abrir **Editar → Traducciones**. La generación es opcional y solo se ejecuta a pedido. Cada campo sin traducir conserva el original. Ver [manual del panel](PANEL.md#idiomas).
 
 ## Para confirmar con Gabriel
 
@@ -132,14 +132,16 @@ Estos JSON son la fuente de la primera importación. Las ediciones posteriores v
       "repo": "https://…",               // opcional: registro en el repositorio institucional
       "youtubeId": "…", "duration": 507, // videos de YouTube
       "summary": "…",
-      "body": "…",                       // opcional: texto completo, párrafos separados por línea en blanco
+      "bodyHtml": "<p>…</p>",            // opcional, HTML filtrado en el servidor
       "topics": ["transicion-hegemonica"],
-      "i18n": { "en": { "title": "…", "summary": "…" } },   // traducciones (pt, en, zh)
+      "i18n": { "en": { "title": "…", "summary": "…", "bodyHtml": "<p>…</p>" } },
       "status": "publicado"              // o "borrador"
     }
   ]
 }
 ```
+
+Las publicaciones históricas con `body` se leen como texto plano. El panel las convierte en párrafos al guardar. Las versiones de `i18n` admiten campos independientes por idioma del sitio. Para originales en otros idiomas también se puede agregar el título y el cuerpo en español. El resumen base sigue en español.
 
 Tipos y temas válidos: `src/lib/taxonomia.js`. Sus nombres en cada idioma: `src/i18n/ui.js`.
 
