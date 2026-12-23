@@ -27,6 +27,17 @@ Si olvidaste la contraseña, tocá «Olvidé mi contraseña» y seguí el enlace
 
 Arriba aparece un aviso de que se guardó. Al publicar, el cambio queda disponible al recargar la página.
 
+### Publicar una nota propia
+
+Elegí **Nota** y dejá vacíos el medio y el enlace si la publicás directamente en este sitio. Escribí el título y un resumen breve. En **Texto de la nota**, escribí o pegá el artículo completo.
+
+- El menú **Párrafo** permite convertir un párrafo en subtítulo o apartado.
+- Seleccioná texto para aplicar negrita, cursiva o subrayado. También podés armar listas y destacar una cita.
+- Para citar una fuente, seleccioná las palabras, tocá **Enlace**, pegá la dirección completa y elegí **Aplicar**. Para quitarlo, ubicá el cursor sobre el enlace y elegí **Enlace** y **Quitar**.
+- Usá **Fotos de la nota** para las imágenes. Al pegar texto se conserva el formato básico, sin imágenes incrustadas.
+
+En los demás tipos de publicación, el editor se llama **Texto completo o transcripción**.
+
 ### Videos
 
 - Los videos de tus dos canales de YouTube **entran solos** una vez por día. No hace falta cargarlos.
@@ -54,11 +65,16 @@ En **Publicaciones** está todo lo cargado, con buscador y filtros por tipo y es
 
 ## Idiomas
 
-El sitio está en español, portugués, inglés y chino. Los menús y botones se traducen solos. Todo lo que estaba cargado al lanzar el sitio tiene el título y el resumen traducidos a los otros tres idiomas.
+La sección **Traducciones** permite editar título, resumen y texto completo por idioma. Si dejás un campo vacío, la web muestra ese campo en su idioma original. El resumen principal se escribe en español.
 
-**Lo nuevo que cargás queda en su idioma original**, con un aviso del tipo «Original en español». Si querés que también se vea traducido, abrí **Traducciones del título y el resumen** al final del formulario y completá los idiomas que quieras. Ahí mismo se corrige una traducción que no te guste, o se borra para que se vea el título original.
+Si el original está en español y el traductor está habilitado, seguí estos pasos.
 
-El texto completo de una nota no se traduce: el botón lleva siempre a la publicación original.
+1. Elegí portugués de Brasil, inglés o chino simplificado. Podés seleccionar varios.
+2. Tocá **Generar traducciones**. Solo se envían a Microsoft los textos que pedís traducir, incluidos los enlaces que tengan dentro. Por defecto se completan los campos vacíos. Para rehacer una sola traducción, vaciá ese campo antes de generar. Para rehacer todos los campos de los idiomas elegidos, marcá **Reemplazar también las traducciones existentes** y confirmá.
+3. Revisá los textos, en especial los nombres propios, las citas y los términos técnicos. Si después modificás el original, acordate de actualizar las traducciones.
+4. Tocá **Guardar borrador** o **Publicar**. Generar traducciones por sí solo deja los cambios en el formulario.
+
+Los audios, videos, enlaces a otros medios y PDF se mantienen en su idioma original. Si cargás una transcripción, podés traducir el texto. Cuando el traductor está desactivado o se agota el cupo, podés seguir editando a mano y guardando.
 
 ## Datos del sitio
 

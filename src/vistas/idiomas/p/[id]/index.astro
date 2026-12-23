@@ -1,4 +1,5 @@
 ---
+import { limpiarCuerpo } from '../../../../server/texto.ts';
 import Base from '../../../../layouts/Base.astro';
 import Tarjeta from '../../../../components/Tarjeta.astro';
 import {
@@ -16,7 +17,7 @@ const largo = L.title.length;
 const tam = largo > 120 ? 'titular--s' : largo > 70 ? 'titular--m' : 'titular--l';
 const clave = { nota: 'notas', academico: 'academico', libro: 'libros', video: 'videos', radio: 'radio' }[it.type];
 const autores = it.authors && it.authors.length ? it.authors : [];
-const cuerpo = parrafos(it.body);
+const cuerpo = limpiarCuerpo(L.bodyHtml);
 const rel = relacionadas(it, 3);
 const esYouTube = !!it.youtubeId;
 const enlacePrincipal = it.url || '';
@@ -84,7 +85,9 @@ const jsonld = {
             {it.photos?.map((foto) => <img src={enlaceArchivo(foto)} loading="lazy" alt="" style="max-width:100%;height:auto;margin-bottom:1rem" />)}
             {L.summary && <p class="pub__resumen" lang={L.idiomaResumen !== lang ? L.idiomaResumen : undefined}>{L.summary}</p>}
             {audio && <audio controls preload="none" src={audio} style="width:100%" />}
-            {cuerpo.map((p) => <p>{p}</p>)}
+            {cuerpo
+              ? <div class="texto-nota" lang={L.idiomaCuerpo} set:html={cuerpo} />
+              : parrafos(it.body).map((p) => <p lang={it.lang}>{p}</p>)}
             <div class="pub__acciones">
               {
                 enlacePrincipal && (

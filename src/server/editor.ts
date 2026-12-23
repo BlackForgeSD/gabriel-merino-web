@@ -1,12 +1,14 @@
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { TIPOS, TEMAS } from '../lib/taxonomia.js';
+import { limpiarCuerpo } from './texto.ts';
 import { insertar, modificar } from './db.ts';
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,159}$/);
 const web = z.url({ protocol: /^https?$/ });
 const foto = z.string().regex(/^media\/[a-f0-9-]{36}\.webp$/);
 const texto = z.string().max(4096);
+const cuerpo = z.string().max(300_000).transform(limpiarCuerpo);
 const fecha = z
   .string()
   .regex(/^\d{4}(-\d{2}(-\d{2})?)?$/)
@@ -30,14 +32,16 @@ export const ficha = z.strictObject({
   doi: texto.optional(),
   authors: z.array(texto).optional(),
   summary: z.string().optional(),
-  body: z.string().optional(),
+  body: z.string().optional(), // texto plano de publicaciones anteriores
+  bodyHtml: cuerpo.optional(),
   topics: z.array(z.enum(TEMAS)).optional(),
   i18n: z
     .partialRecord(
-      z.enum(['pt', 'en', 'zh']),
+      z.enum(['es', 'pt', 'en', 'zh']),
       z.strictObject({
         title: texto.optional(),
         summary: z.string().optional(),
+        bodyHtml: cuerpo.optional(),
       }),
     )
     .optional(),
