@@ -1,6 +1,7 @@
 import { recurso } from '../lib/contenido.js';
 
-export function GET({ site }) {
+export async function GET({ site }) {
+  site = process.env.SITE_URL || site;
   const txt = `User-agent: *
 Allow: /
 Disallow: ${recurso('admin/')}

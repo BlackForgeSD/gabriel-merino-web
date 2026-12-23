@@ -1,6 +1,7 @@
 ---
-import { ruta, fecha, duracion, localizado, sitio } from '../lib/contenido.js';
+import { ruta, fecha, duracion, localizado } from '../lib/contenido.js';
 import { t } from '../i18n/ui.js';
+const { sitio } = Astro.locals.archivo;
 const { it, lang } = Astro.props;
 const L = localizado(it, lang);
 const fondo = sitio.miniaturasYouTube && it.youtubeId ? `background-image:url(https://i.ytimg.com/vi/${it.youtubeId}/hqdefault.jpg)` : undefined;

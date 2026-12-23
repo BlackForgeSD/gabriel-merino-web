@@ -2,17 +2,13 @@
 import Base from '../../../../layouts/Base.astro';
 import Tarjeta from '../../../../components/Tarjeta.astro';
 import {
-  IDIOMAS, IDIOMA_BASE, SECCIONES, items, ruta, enlaceArchivo, fecha, duracion, localizado, relacionadas, parrafos, sitio,
+  IDIOMAS, IDIOMA_BASE, SECCIONES, ruta, enlaceArchivo, fecha, duracion, localizado, parrafos,
 } from '../../../../lib/contenido.js';
 import { t, clase, nombreIdioma, originalEn } from '../../../../i18n/ui.js';
 
-export function getStaticPaths() {
-  return IDIOMAS.flatMap((l) =>
-    items.map((it) => ({ params: { lang: l === IDIOMA_BASE ? undefined : l, id: it.id }, props: { it } })),
-  );
-}
 
-const lang = Astro.params.lang || IDIOMA_BASE;
+const { lang } = Astro.props;
+const { sitio, relacionadas } = Astro.locals.archivo;
 const { it } = Astro.props;
 const T = t(lang);
 const L = localizado(it, lang);
@@ -85,6 +81,7 @@ const jsonld = {
       <div class="contenedor contenedor--angosto">
         <div class="pub">
           <div class="pub__cuerpo">
+            {it.photos?.map((foto) => <img src={enlaceArchivo(foto)} loading="lazy" alt="" style="max-width:100%;height:auto;margin-bottom:1rem" />)}
             {L.summary && <p class="pub__resumen" lang={L.idiomaResumen !== lang ? L.idiomaResumen : undefined}>{L.summary}</p>}
             {audio && <audio controls preload="none" src={audio} style="width:100%" />}
             {cuerpo.map((p) => <p>{p}</p>)}

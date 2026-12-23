@@ -1,6 +1,6 @@
 # Contenido
 
-## Qué hay cargado
+## Importación inicial
 
 **597 publicaciones**, de 2003 a 2026.
 
@@ -108,6 +108,8 @@ Se hicieron dos rondas de búsqueda. Lo que sigue sin cubrir:
 
 ## Formato de los datos
 
+Estos JSON son la fuente de la primera importación. Las ediciones posteriores viven en PostgreSQL. El panel guarda referencias a objetos privados en R2 con rutas del tipo `media/<uuid>.webp`.
+
 `content/publicaciones.json`:
 
 ```jsonc
@@ -125,7 +127,7 @@ Se hicieron dos rondas de búsqueda. Lo que sigue sin cubrir:
       "source": "Lua Nova, n.º 126",
       "authors": [],                     // solo si hay coautores (todos, en orden)
       "url": "https://…",                // enlace principal
-      "pdf": "uploads/archivo.pdf",      // opcional: ruta subida desde el panel o URL
+      "pdf": "media/<uuid>.pdf",      // opcional: ruta subida desde el panel o URL
       "doi": "10.…",                     // opcional
       "repo": "https://…",               // opcional: registro en el repositorio institucional
       "youtubeId": "…", "duration": 507, // videos de YouTube
@@ -141,4 +143,4 @@ Se hicieron dos rondas de búsqueda. Lo que sigue sin cubrir:
 
 Tipos y temas válidos: `src/lib/taxonomia.js`. Sus nombres en cada idioma: `src/i18n/ui.js`.
 
-`content/sitio.json` tiene la dirección del sitio, el email, la foto, las redes, los canales de YouTube que se sincronizan, los temas de la barra de portada, la bio en cuatro idiomas, y las listas de «Coordina y dirige», «Docencia» y «Estancias en el exterior». Desde el panel se editan email, foto, redes, bio y miniaturas; el resto se cambia en el archivo.
+`content/sitio.json` tiene la dirección del sitio, el email, la foto, las redes, los canales de YouTube que se sincronizan, los temas de la barra de portada, la bio en cuatro idiomas, y las listas de «Coordina y dirige», «Docencia» y «Estancias en el exterior». Desde el panel se editan email, foto, redes, bio y miniaturas; el resto se administra en la configuración del servidor y la base de datos.

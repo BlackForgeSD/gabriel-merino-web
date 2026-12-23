@@ -1,17 +1,13 @@
 ---
 import Base from '../../../../layouts/Base.astro';
 import Listado from '../../../../components/Listado.astro';
-import { IDIOMAS, IDIOMA_BASE, temasConConteo, deTema, ruta } from '../../../../lib/contenido.js';
+import { IDIOMAS, IDIOMA_BASE, ruta } from '../../../../lib/contenido.js';
 import { t } from '../../../../i18n/ui.js';
 
-export function getStaticPaths() {
-  return IDIOMAS.flatMap((l) =>
-    temasConConteo.map(({ tema }) => ({ params: { lang: l === IDIOMA_BASE ? undefined : l, tema } })),
-  );
-}
 
-const lang = Astro.params.lang || IDIOMA_BASE;
-const { tema } = Astro.params;
+const { lang } = Astro.props;
+const { temasConConteo, deTema } = Astro.locals.archivo;
+const { tema } = Astro.props;
 const T = t(lang);
 const nombre = T.temas[tema];
 const desc = T.temaDesc.replace('{tema}', nombre);

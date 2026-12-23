@@ -1,86 +1,39 @@
 # Puesta en marcha
 
-Tres cosas para dejar el sitio en producción: elegir el hosting, definir la dirección y darle a Gabriel su clave del panel.
+## Antes del primer despliegue
 
-## 1. Hosting
+1. Crear un proyecto de Railway con PostgreSQL en la red privada y una aplicación conectada al repositorio. Usar Node 24 y el archivo `railway.json`. El build genera el servidor, el predeploy prepara la base y el arranque usa el puerto asignado por Railway. Configurar `HOST=0.0.0.0`. La ruta de salud es `/health`.
+2. Definir `DATABASE_URL` con la referencia privada de PostgreSQL. Usar una base independiente para pruebas. Generar `BETTER_AUTH_SECRET` con `openssl rand -hex 32` y mantenerlo estable entre despliegues. Guardar secretos únicamente en las variables privadas del servicio.
+3. Fijar `SITE_URL` al origen HTTPS que abrirá Gabriel, sin subcarpeta. Usar `INDEXAR=no` mientras dure la revisión. Configurar `ADMIN_EMAIL` con el correo de acceso, independiente del contacto público.
+4. Crear un bucket privado exclusivo en R2. Desactivar acceso público y dominio público del bucket. Dar a la aplicación permisos de lectura y escritura de objetos limitados al bucket. Completar `R2_ENDPOINT` con el endpoint S3 de la cuenta, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`. El navegador carga por el mismo dominio del panel. Las descargas pasan por Node y consumen transferencia en Railway.
+5. Para recuperación, configurar `SMTP_URL` y `MAIL_FROM` con un remitente verificado. Railway requiere Pro o superior para SMTP. Comprobar recepción del enlace y revocación de la sesión anterior antes de entregar el acceso.
+6. Configurar el dominio de la aplicación en Railway y los registros DNS que indique en Cloudflare. Verificar HTTPS y que los encabezados lleguen correctamente. Excluir de la caché el panel, API, medios y HTML dinámico. Se pueden cachear los recursos estáticos versionados de `/_astro/`.
 
-### Opción A — Cloudflare Workers (recomendada)
+## Importación y cuenta
 
-Es lo que BlackForge ya usa. Funciona con el repositorio privado, el dominio se maneja en el mismo lugar y es la opción más confiable para lectores en China continental (`github.io` suele estar bloqueado o lento allá).
+Antes del corte, verificar si hubo ediciones en la vista previa desde la creación de la rama. Incorporar cualquier actualización pública al archivo inicial y trasladar los adjuntos nuevos al bucket antes de importar. Los JSON históricos y el historial de Git siguen siendo públicos. Nunca guardar borradores en esos archivos.
 
-1. En Cloudflare: **Workers & Pages → Create → Import a repository** y elegir este repo.
-2. Comando de build: `npm run build`. Comando de deploy: `npx wrangler deploy`.
-3. `wrangler.jsonc` ya está en la raíz (sitio estático, con página 404 propia). Si el Worker se va a llamar distinto, cambiar `name`.
-4. Asignar el dominio en **Settings → Domains & Routes**.
+`npm run db:migrate` prepara las tablas de Better Auth y crea la configuración y las publicaciones dentro de una transacción. Si ya existe la fila de configuración conserva todos los cambios posteriores, incluso los borrados. Ejecutar una sola migración a la vez. Verificar recuento y enlaces en los cuatro idiomas.
 
-Cada cambio en `main`, incluidos los que hace el panel, vuelve a publicar el sitio.
+Ejecutar una vez en una consola privada del servicio web con Bash y las variables de producción disponibles.
 
-### Opción B — GitHub Pages
-
-Requiere que el repo sea público o que la organización tenga un plan pago.
-
-1. **Settings → Pages → Source: GitHub Actions**.
-2. Que exista el archivo `.github/publicar-en-pages` (ya está en el repo; también sirve la variable `PUBLICAR_EN_GITHUB_PAGES` = `si`).
-3. Correr el workflow **Publicar sitio** a mano la primera vez (pestaña Actions).
-
-Hoy el repo está así, como **vista previa** en `https://blackforgesd.github.io/gabriel-merino-web/`. Mientras `url` esté vacío en `content/sitio.json`, todas las páginas llevan `noindex` para que los buscadores no la indexen. Al pasar a Cloudflare, borrar `.github/publicar-en-pages`.
-
-Con esta opción el panel muestra «Ya está en el sitio» cuando la publicación termina.
-
-Dos cosas a tener en cuenta con GitHub Pages:
-
-- **Usarlo con dominio propio.** En una dirección del tipo `blackforgesd.github.io/gabriel-merino-web/` el navegador trata como un mismo sitio a todos los Pages de la organización, y la clave del panel que Gabriel deja guardada en su dispositivo quedaría al alcance de cualquier script de esos otros sitios.
-- **El repo queda público**, y con él los borradores («no se ve en el sitio» vale para el sitio, no para GitHub) y todo lo subido a `public/uploads/`.
-
-## 2. Dirección del sitio
-
-Cuando esté definido el dominio, escribirlo en `content/sitio.json`:
-
-```json
-"url": "https://www.ejemplo.com"
+```bash
+read -rs -p 'Contraseña inicial: ' clave
+printf '%s' "$clave" | npm run editor
+unset clave
 ```
 
-Se usa para los enlaces canónicos, el mapa del sitio, el RSS y las tarjetas al compartir. Con GitHub Pages no hace falta: el workflow lo calcula solo.
+Usar al menos 12 caracteres. Gabriel puede elegir su propia contraseña mediante «Olvidé mi contraseña». El registro web está deshabilitado. Comprobar acceso, guardar un borrador con foto, verificar desde un navegador sin sesión que ambos devuelven 404, publicar, editar y retirar. Confirmar también PDF y reproducción de audio.
 
-Mientras ese campo esté vacío en un hosting que no sea GitHub Pages, esos enlaces salen apuntando a `localhost` (el build lo avisa con una advertencia). **No lanzar sin completarlo.**
+## YouTube
 
-## 3. Clave de acceso al panel
+Crear un segundo servicio de Railway desde la misma versión del código para el cron. Configurarlo sin el archivo de despliegue de la web, sin ruta de salud ni dominio, con `DATABASE_URL` y comando `npm run sync:youtube`. Programar `23 9 * * *` UTC (06:23 de Argentina). Comprobar el primer resultado con `npm run sync:youtube -- --probar` y después ejecutar una sincronización real.
 
-El panel guarda los cambios directamente en este repositorio, así que la «clave» de Gabriel es un token de GitHub con permiso solo sobre este repo.
+Los feeds se descargan antes de bloquear la escritura. Se vuelve a comprobar la lista de videos existentes y ocultos dentro de la transacción. Si un canal falla, se procesan los otros y la tarea termina con error para que el problema sea visible. Activar alertas por fallos.
 
-1. En GitHub, con una cuenta que tenga acceso de escritura al repo: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-2. **Resource owner**: `BlackForgeSD`. **Repository access**: *Only select repositories* → este repo.
-3. **Repository permissions**:
-   - **Contents**: Read and write (obligatorio).
-   - **Actions**: Read-only (solo con GitHub Pages, para que el panel pueda avisar cuando terminó de publicar).
-4. Vencimiento: el más largo que permita la organización. Anotar la fecha para renovarla antes.
-5. Pasarle el token a Gabriel por un canal seguro. Lo pega una sola vez por dispositivo.
+## Respaldo y corte
 
-Notas:
-
-- Los cambios del panel quedan en el historial de git a nombre de la cuenta que creó el token. Si se quiere que figuren a nombre de Gabriel, crearle una cuenta de GitHub, sumarla al repo y generar el token desde ahí.
-- Si la organización exige aprobar los tokens *fine-grained*, un owner tiene que aprobarlo en **Organization settings → Personal access tokens**.
-- Para cortar el acceso, revocar el token. Todo lo que hizo el panel se puede revertir desde git.
-- El panel apunta a `BlackForgeSD/gabriel-merino-web`, rama `main`. Si el repo se llama distinto, definir `PANEL_REPO=dueño/repo` como variable del build (en GitHub Actions lo toma solo).
-
-## 4. Videos de YouTube
-
-El workflow **Videos nuevos de YouTube** corre todos los días a las 06:23 de Argentina y también se puede lanzar a mano. Lee los canales listados en `content/sitio.json` (`canalesYouTube`) y agrega los videos que falten, con fecha, enlace y temas sugeridos por el título.
-
-GitHub pausa las tareas programadas de un repo si pasan 60 días sin actividad; con el uso normal del panel eso no ocurre.
-
-Si Gabriel borra desde el panel un video que entró solo, queda anotado en `youtubeOcultos` (dentro de `content/publicaciones.json`) y la tarea no lo vuelve a traer.
-
-## 5. Idioma de quien visita
-
-La portada sin idioma en la dirección (`/`) se abre en el idioma del navegador, o en el último que la persona eligió. Las demás páginas no redirigen: un enlace compartido abre lo que se compartió, y si el navegador está en portugués, inglés o chino aparece arriba un aviso con el enlace a esa versión. Los buscadores ven cada página en su idioma, con sus `hreflang`.
-
-## Antes de lanzar
-
-- [ ] Dominio definido y `url` completada en `content/sitio.json`.
-- [ ] Email de contacto y foto cargados desde el panel (**Datos del sitio**).
-- [ ] Gabriel revisó la bio en los cuatro idiomas (las traducciones al portugués, inglés y chino necesitan una lectura nativa, sobre todo el chino).
-- [ ] Alguien que lea portugués y chino revisó una muestra de los títulos y resúmenes traducidos (ver «Traducciones» en `docs/CONTENIDO.md`).
-- [ ] Gabriel revisó la lista de `docs/CONTENIDO.md` («Para confirmar con Gabriel»).
-- [ ] Token creado y probado: entrar al panel, guardar un borrador y borrarlo.
-- [ ] Workflow de videos corrido una vez a mano para confirmar que lee los canales.
+- Activar backups automáticos de PostgreSQL y guardar una copia independiente de R2. Probar la restauración de ambos en un ambiente aislado. Los objetos desvinculados quedan privados para permitir su recuperación. Revisar huérfanos antes de purgar manualmente.
+- Verificar el dominio, foto, contacto, traducciones y lista de pendientes editoriales. Sólo entonces activar `INDEXAR=si` y comprobar URL canónicas, sitemap y RSS.
+- Retirar la vista previa de GitHub Pages y revocar las credenciales antiguas del panel al completar el corte. Eliminar el workflow de publicación por sí solo no da de baja un sitio publicado anteriormente.
+- Para volver atrás, restaurar la versión compatible del servicio y, si hizo falta, la base y el bucket desde la misma fecha. Evitar reabrir la edición en GitHub. Vigilar espacio, tráfico, errores de subida y consumo del servicio.

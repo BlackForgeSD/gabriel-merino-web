@@ -1,6 +1,9 @@
-import { items, ruta, IDIOMAS, TIPOS, SECCIONES, temasConConteo } from '../lib/contenido.js';
+import { archivoPublico } from '../server/publico.ts';
+import { ruta, IDIOMAS, TIPOS, SECCIONES } from '../lib/contenido.js';
 
-export function GET({ site }) {
+export async function GET({ site }) {
+  const { items, temasConConteo } = await archivoPublico();
+  site = process.env.SITE_URL || site;
   const caminos = [
     '',
     'archivo',

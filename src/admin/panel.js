@@ -1,20 +1,7 @@
-// Panel de carga de Gabriel.
-// Todo ocurre en el navegador: lee y guarda content/publicaciones.json y
-// content/sitio.json en el repositorio. Cada guardado dispara la publicación
-// automática del sitio (GitHub Actions).
-
 import { TIPOS, TEMAS } from '../lib/taxonomia.js';
 import { ui } from '../i18n/ui.js';
-import { crearCliente, textoABase64, archivoABase64 } from './github.js';
-
 const raiz = document.getElementById('panel');
-const CFG = { repo: raiz.dataset.repo, rama: raiz.dataset.rama, sitio: raiz.dataset.sitio, publicacion: raiz.dataset.publicacion };
-
-const RUTA_PUB = 'content/publicaciones.json';
-const RUTA_SITIO = 'content/sitio.json';
-const DIR_SUBIDAS = 'public/uploads';
-const MAX_MB = 25;
-const GUARDA_CLAVE = 'gm-panel-clave';
+const CFG = { sitio: raiz.dataset.sitio };
 
 const TIPO = { nota: 'Nota', academico: 'Texto académico', libro: 'Libro', video: 'Video', radio: 'Radio' };
 const CLASES = {
@@ -38,9 +25,9 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const TEMA = ui.es.temas;
 
 const estado = {
-  cliente: null,
-  pub: null, // { datos, sha }
-  sitio: null, // { datos, sha }
+  revision: 0,
+  pub: null,
+  sitio: null,
   vista: 'lista',
   editando: null,
   borrador: null,
@@ -49,7 +36,6 @@ const estado = {
   filtro: { q: '', tipo: '', estado: '' },
   ocupado: false,
   aviso: null, // { clase: 'ok' | 'error' | 'espera', texto, enlace }
-  seguimiento: 0,
 };
 
 /* ------------------------------------------------------------------ utilidades */
@@ -103,8 +89,6 @@ function fechaLegible(f) {
   return d ? `${d} de ${MESES[m - 1]} de ${a}` : `${MESES[m - 1]} de ${a}`;
 }
 
-const serializar = (datos) => `${JSON.stringify(datos, null, 1)}\n`;
-
 function limpiar(obj) {
   const salida = {};
   for (const [k, v] of Object.entries(obj)) {
@@ -118,88 +102,57 @@ function limpiar(obj) {
 
 /* ------------------------------------------------------------------ datos */
 
-function leerJson(texto) {
-  let datos = null;
+async function pedir(url, datos) {
+  const opciones = datos instanceof File ? {method:'POST',body:datos}
+    : datos ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(datos)} : {};
+  const resp = await fetch(url, opciones);
+  if (!resp.ok) {
+    const mensajes = {
+      400: 'Revisá los datos ingresados.',
+      401: 'La sesión venció. Copiá los cambios y volvé a entrar.',
+      409: 'El archivo cambió mientras editabas. Copiá los cambios y recargá la página.',
+      413: 'El archivo o texto supera el tamaño permitido.',
+      415: 'No se reconoce el formato del archivo.',
+      429: 'Esperá unos minutos antes de volver a intentar.',
+    };
+    throw Object.assign(new Error(mensajes[resp.status] || 'No se pudo completar la operación. Probá de nuevo.'), {estado:resp.status});
+  }
+  return resp.json();
+}
+
+async function cargar() {
+  const {revision, pub, sitio} = await pedir('/api/panel');
+  estado.revision = revision;
+  estado.pub = {datos:pub};
+  estado.sitio = {datos:sitio};
+  estado.vista = 'lista';
+  pintar();
+}
+
+async function enviar(cambio) {
   try {
-    datos = JSON.parse(texto);
+    const {revision} = await pedir('/api/panel', {revision:estado.revision,cambio});
+    estado.revision = revision;
   } catch (e) {
-    /* se informa abajo */
+    if (e.estado !== 409 || cambio.accion !== 'guardar') throw e;
+    // Si el cron sumó un video, podemos guardar sin pisar el trabajo de otro editor.
+    const nuevo = await pedir('/api/panel');
+    const anterior = estado.pub.datos.items.find(it => it.id === cambio.datos.id);
+    const vigente = nuevo.pub.items.find(it => it.id === cambio.datos.id);
+    if (JSON.stringify(anterior) !== JSON.stringify(vigente) || estado.borradorSitio) throw e;
+    const result = await pedir('/api/panel', {revision:nuevo.revision,cambio});
+    estado.revision = result.revision;
+    estado.sitio.datos = nuevo.sitio;
+    estado.pub.datos.items = nuevo.pub.items;
+    estado.pub.datos.destacada = nuevo.pub.destacada;
   }
-  if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw new Error('El archivo de contenido del sitio está dañado. Avisale a BlackForge.');
-  return datos;
-}
-
-async function cargarPublicaciones() {
-  const { texto, sha } = await estado.cliente.leer(RUTA_PUB);
-  const datos = leerJson(texto);
-  if (!Array.isArray(datos.items)) datos.items = [];
-  estado.pub = { datos, sha };
-}
-
-async function cargarSitio() {
-  const { texto, sha } = await estado.cliente.leer(RUTA_SITIO);
-  estado.sitio = { datos: leerJson(texto), sha };
-}
-
-/** Aplica un cambio sobre la última versión del archivo; si alguien lo cambió en el medio, relee y reintenta. */
-async function mutar(cual, cambio, mensaje) {
-  const ruta = cual === 'pub' ? RUTA_PUB : RUTA_SITIO;
-  const recargar = cual === 'pub' ? cargarPublicaciones : cargarSitio;
-  for (let intento = 0; intento < 3; intento++) {
-    if (intento > 0 || !estado[cual]) await recargar();
-    const copia = JSON.parse(JSON.stringify(estado[cual].datos));
-    cambio(copia);
-    try {
-      const sha = await estado.cliente.guardar(ruta, textoABase64(serializar(copia)), mensaje, estado[cual].sha);
-      estado[cual] = { datos: copia, sha };
-      return;
-    } catch (e) {
-      if (e.estado === 409 || e.estado === 422) continue;
-      throw e;
-    }
-  }
-  throw new Error('No se pudo guardar porque el contenido cambió varias veces seguidas. Recargá la página y probá de nuevo.');
 }
 
 async function subirArchivo(archivo, acepta) {
-  const ext = (archivo.name.match(/\.[a-z0-9]{1,5}$/i) || [''])[0].toLowerCase();
-  if (!acepta.split(',').includes(ext)) throw new Error(`Ese tipo de archivo no se puede subir acá. Formatos aceptados: ${acepta.replace(/,/g, ' ')}.`);
-  if (!archivo.size) throw new Error('Ese archivo está vacío.');
-  if (archivo.size > MAX_MB * 1024 * 1024) throw new Error(`El archivo pesa más de ${MAX_MB} MB. Subilo a otro lado (Drive, YouTube, el sitio de la revista) y pegá el link.`);
-  const nombre = `${Date.now().toString(36)}-${slug(archivo.name.replace(/\.[^.]+$/, ''), 48)}${ext}`;
-  const base64 = await archivoABase64(archivo);
-  await estado.cliente.guardar(`${DIR_SUBIDAS}/${nombre}`, base64, `Panel: subir ${nombre}`);
-  return `uploads/${nombre}`;
-}
-
-/** Después de guardar: sigue la publicación automática y avisa cuando el cambio ya está en el sitio. */
-async function seguirPublicacion(textoBase) {
-  const turno = ++estado.seguimiento;
-  if (CFG.publicacion !== 'github') {
-    avisar('ok', `${textoBase} El sitio se actualiza solo en uno o dos minutos.`, true);
-    return;
-  }
-  const desde = Date.now() - 90 * 1000;
-  avisar('espera', `${textoBase} Publicando en el sitio…`);
-  for (let i = 0; i < 45; i++) {
-    await new Promise((r) => setTimeout(r, i === 0 ? 4000 : 8000));
-    if (turno !== estado.seguimiento) return;
-    let corrida;
-    try {
-      corrida = await estado.cliente.ultimaPublicacion();
-    } catch (e) {
-      avisar('ok', `${textoBase} El sitio se actualiza solo en uno o dos minutos.`, true);
-      return;
-    }
-    if (!corrida || new Date(corrida.creada).getTime() < desde) continue;
-    if (corrida.estado !== 'completed') continue;
-    if (corrida.resultado === 'success') avisar('ok', `${textoBase} Ya está en el sitio.`, true);
-    else if (corrida.resultado === 'cancelled') continue;
-    else if (corrida.resultado === 'skipped') avisar('ok', `${textoBase} El sitio se actualiza solo en uno o dos minutos.`, true);
-    else avisar('error', `${textoBase} Pero la publicación automática falló: avisale a BlackForge.`);
-    return;
-  }
-  avisar('ok', `${textoBase} El sitio se actualiza solo en unos minutos.`, true);
+  const tipo = acepta === '.pdf' ? 'pdf' : acepta.includes('.mp3') ? 'audio' : 'foto';
+  const mb = {foto:10,pdf:30,audio:100}[tipo];
+  if (!archivo.size || archivo.size > mb * 1_000_000) throw new Error('Elegí un archivo de hasta ' + mb + ' MB.');
+  return (await pedir('/api/archivos?tipo=' + tipo, archivo)).ruta;
 }
 
 function avisar(clase, texto, conEnlace) {
@@ -213,92 +166,56 @@ function mensajeError(e) {
 
 /* ------------------------------------------------------------------ sesión */
 
-function claveGuardada() {
-  try {
-    return localStorage.getItem(GUARDA_CLAVE) || sessionStorage.getItem(GUARDA_CLAVE) || '';
-  } catch (e) {
-    return '';
-  }
-}
-
-function guardarClave(clave, recordar) {
-  try {
-    localStorage.removeItem(GUARDA_CLAVE);
-    sessionStorage.removeItem(GUARDA_CLAVE);
-    (recordar ? localStorage : sessionStorage).setItem(GUARDA_CLAVE, clave);
-  } catch (e) {
-    /* modo privado: la sesión dura hasta cerrar la pestaña */
-  }
-}
-
-function salir() {
+async function salir() {
   if (estado.ocupado) return;
-  estado.borrador = null;
-  estado.borradorSitio = null;
-  estado.editando = null;
-  estado.sucio = false;
   try {
-    localStorage.removeItem(GUARDA_CLAVE);
-    sessionStorage.removeItem(GUARDA_CLAVE);
+    await pedir('/api/auth/sign-out', {});
+    estado.sucio = false;
+    location.replace(CFG.sitio + 'admin/');
   } catch (e) {
-    /* nada */
+    avisar('error',mensajeError(e));
   }
-  estado.cliente = null;
-  estado.pub = null;
-  estado.sitio = null;
-  estado.aviso = null;
-  estado.seguimiento++;
-  pintarIngreso();
 }
 
-async function entrar(clave, recordar) {
-  const cliente = crearCliente({ repo: CFG.repo, rama: CFG.rama, clave });
-  await cliente.verificar();
-  estado.cliente = cliente;
-  await Promise.all([cargarPublicaciones(), cargarSitio()]);
-  guardarClave(clave, recordar);
-  estado.vista = 'lista';
-  pintar();
-}
-
-/* ------------------------------------------------------------------ pantallas */
-
-function pintarIngreso(error) {
-  const clave = h('input', { class: 'p-campo', id: 'clave', type: 'password', autocomplete: 'current-password', required: true });
-  const recordar = h('input', { type: 'checkbox', id: 'recordar', checked: true });
-  const boton = h('button', { class: 'boton', type: 'submit' }, 'Entrar');
-  const aviso = h('p', { class: 'p-error', role: 'alert', hidden: !error }, error || '');
-  const form = h(
-    'form',
-    {
-      class: 'p-ingreso',
-      onsubmit: async (ev) => {
-        ev.preventDefault();
-        aviso.hidden = true;
-        boton.disabled = true;
-        boton.textContent = 'Entrando…';
-        try {
-          await entrar(clave.value.trim(), recordar.checked);
-        } catch (e) {
-          aviso.textContent = mensajeError(e);
-          aviso.hidden = false;
-          boton.disabled = false;
-          boton.textContent = 'Entrar';
-        }
-      },
-    },
-    h('h1', { class: 'titular titular--l' }, 'Panel'),
-    h('p', { class: 'bajada' }, 'Desde acá cargás y editás todo lo que aparece en el sitio.'),
-    h('label', { class: 'p-rotulo', for: 'clave' }, 'Clave de acceso'),
-    clave,
-    h('label', { class: 'p-check' }, recordar, ' Recordarme en este dispositivo'),
-    h('p', { class: 'p-ayuda' }, 'Desmarcalo si la computadora o el celular no son tuyos.'),
-    aviso,
-    boton,
-    h('p', { class: 'p-ayuda' }, 'La clave te la dio BlackForge. Si la perdiste o venció, pediles una nueva.'),
-  );
-  raiz.replaceChildren(cabecera(false), h('main', { class: 'contenedor p-main' }, form));
-  clave.focus();
+function pintarIngreso(mensaje = '', modo = 'entrar', token = '') {
+  const recuperar = modo === 'recuperar';
+  const nueva = modo === 'nueva';
+  const email = h('input', { class:'p-campo', id:'email', type:'email', autocomplete:'username', required:true });
+  const clave = h('input', { class:'p-campo', id:'clave', type:'password', minlength:12,
+    autocomplete:nueva ? 'new-password' : 'current-password', required:true });
+  const recordar = h('input', { type:'checkbox', id:'recordar' });
+  const boton = h('button', { class:'boton', type:'submit' }, recuperar ? 'Enviar enlace' : nueva ? 'Guardar contraseña' : 'Entrar');
+  const aviso = h('p', {class:'p-ayuda', role:'status'}, mensaje);
+  async function submit(ev) {
+    ev.preventDefault();
+    boton.disabled = true;
+    try {
+      if (recuperar) {
+        await pedir('/api/auth/request-password-reset',{email:email.value});
+        pintarIngreso('Si el correo está registrado, te va a llegar un enlace para recuperar la contraseña.');
+      } else if (nueva) {
+        await pedir('/api/auth/reset-password',{token,newPassword:clave.value});
+        pintarIngreso('Ya podés entrar con tu nueva contraseña.');
+      } else {
+        await pedir('/api/auth/sign-in/email',{email:email.value,password:clave.value,rememberMe:recordar.checked});
+        await cargar();
+      }
+    } catch (e) {
+      aviso.className = 'p-error';
+      aviso.textContent = nueva ? 'No se pudo cambiar la contraseña. Pedí otro enlace.'
+        : e.estado === 401 ? 'Revisá tu correo y contraseña.' : mensajeError(e);
+    } finally { boton.disabled = false; }
+  }
+  const form = h('form',{class:'p-ingreso',onsubmit:submit},
+    h('h1',{class:'titular titular--l'}, recuperar ? 'Recuperar acceso' : nueva ? 'Nueva contraseña' : 'Panel'),
+    !nueva && [h('label',{class:'p-rotulo',for:'email'},'Correo electrónico'),email],
+    !recuperar && [h('label',{class:'p-rotulo',for:'clave'},nueva ? 'Contraseña nueva (mínimo 12 caracteres)' : 'Contraseña'),clave],
+    modo === 'entrar' && h('label',{class:'p-check'},recordar,' Recordarme en este dispositivo'),
+    aviso,boton,
+    h('button',{class:'p-enlace',type:'button',onclick:()=>pintarIngreso('',modo === 'entrar'?'recuperar':'entrar')},
+      modo === 'entrar' ? 'Olvidé mi contraseña' : 'Volver al ingreso'));
+  raiz.replaceChildren(cabecera(false),h('main',{class:'contenedor p-main'},form));
+  (nueva ? clave : email).focus();
 }
 
 function cabecera(conSesion) {
@@ -509,32 +426,26 @@ async function conGuardado(tarea, textoOk) {
     avisar('error', mensajeError(e));
     return false;
   } finally {
-    if (!estado.ocupado && textoOk && estado.aviso && estado.aviso.clase === 'espera') seguirPublicacion(textoOk);
+    if (!estado.ocupado && textoOk && estado.aviso && estado.aviso.clase === 'espera') avisar('ok', textoOk, true);
   }
 }
 
 async function borrar(it) {
-  const ok = await conGuardado(
-    () =>
-      mutar('pub', (d) => {
-        const borrado = d.items.find((x) => x.id === it.id);
-        d.items = d.items.filter((x) => x.id !== it.id);
-        if (d.destacada === it.id) d.destacada = '';
-        // Para que la tarea diaria de YouTube no lo vuelva a traer.
-        if (borrado && borrado.youtubeId && !d.items.some((x) => x.youtubeId === borrado.youtubeId)) {
-          d.youtubeOcultos = [...new Set([...(d.youtubeOcultos || []), borrado.youtubeId])];
-        }
-      }, `Panel: borrar «${it.title.slice(0, 60)}»`),
-    'Borrado.',
-  );
+  const ok = await conGuardado(async () => {
+    await enviar({accion:'borrar', id:it.id});
+    const d = estado.pub.datos;
+    d.items = d.items.filter(x => x.id !== it.id);
+    if (d.destacada === it.id) d.destacada = '';
+  }, 'Borrado.');
   if (ok) pintarConAviso();
 }
 
 async function destacar(it, poner) {
-  const ok = await conGuardado(
-    () => mutar('pub', (d) => { d.destacada = poner ? it.id : ''; }, `Panel: ${poner ? 'poner en' : 'sacar de'} portada «${it.title.slice(0, 60)}»`),
-    poner ? 'Puesta en portada.' : 'Sacada de portada.',
-  );
+  const ok = await conGuardado(async () => {
+    const id = poner ? it.id : '';
+    await enviar({accion:'portada', id});
+    estado.pub.datos.destacada = id;
+  }, poner ? 'Puesta en portada.' : 'Sacada de portada.');
   if (ok) pintarConAviso();
 }
 
@@ -568,6 +479,7 @@ function abrirFormulario(id) {
     body: base ? base.body || '' : '',
     i18n: base && base.i18n ? JSON.parse(JSON.stringify(base.i18n)) : {},
     archivos: { pdf: (base && base.pdf) || '', image: (base && base.image) || '', audio: (base && base.audio) || '' },
+    fotos: [...(base?.photos || [])],
     archivoNuevo: null,
   };
   estado.sucio = false;
@@ -782,6 +694,26 @@ function vistaFormulario() {
     ),
 
     bloqueArchivo,
+    b.type === 'nota' && h('div',{class:'p-grupo'},
+      h('label',{class:'p-rotulo',for:'f-fotos'},'Fotos de la nota'),
+      h('p',{class:'p-ayuda'},'Hasta 12 fotos de 10 MB cada una. JPG, PNG o WebP.'),
+      h('input',{id:'f-fotos',class:'p-campo',type:'file',accept:'.jpg,.jpeg,.png,.webp',multiple:true,
+        onchange:ev=>{
+          const nuevas = [...ev.target.files];
+          ev.target.value = '';
+          if (b.fotos.length + nuevas.length > 12 || nuevas.some(f=>f.size>10_000_000)) {
+            error.textContent = 'Revisá la cantidad y el tamaño de las fotos.';
+            error.hidden = false;
+            return;
+          }
+          b.fotos.push(...nuevas);
+          estado.sucio = true;
+          pintar();
+        }}),
+      b.fotos.map((foto,i)=>h('div',{},
+        typeof foto === 'string' ? h('img',{src:'/'+foto,alt:'Foto '+(i+1),width:100}) : foto.name,
+        h('button',{class:'p-enlace',type:'button',onclick:()=>{b.fotos.splice(i,1);estado.sucio=true;pintar();}},'Quitar foto')))),
+
 
     (b.type === 'academico' || b.type === 'libro') &&
       h(
@@ -843,55 +775,58 @@ async function guardarFormulario(b, como, cfg) {
   const url = doiPelado ? `https://doi.org/${b.url.trim()}` : b.url.trim();
   const titulo = b.title.trim().replace(/\s+/g, ' ');
 
-  await mutar(
-    'pub',
-    (d) => {
-      const previo = editando ? d.items.find((it) => it.id === editando) : null;
-      if (editando && !previo) throw new Error('Esta publicación fue borrada desde otro lugar mientras la editabas. Copiá el texto que necesites y cargala de nuevo.');
-      // Traducciones: se parte de lo que había y se pisa solo lo que el formulario muestra.
-      const i18n = JSON.parse(JSON.stringify((previo && previo.i18n) || {}));
-      for (const [c, v] of Object.entries(b.i18n || {})) {
-        const limpio = limpiar({ ...(i18n[c] || {}), title: c === b.lang ? '' : (v.title || '').trim(), summary: c === 'es' ? '' : (v.summary || '').trim() });
-        if (Object.keys(limpio).length) i18n[c] = limpio;
-        else delete i18n[c];
-      }
-      let id = previo ? previo.id : slug(titulo);
-      if (!previo) {
-        const usados = new Set(d.items.map((it) => it.id));
-        const baseId = id;
-        for (let n = 2; usados.has(id); n++) id = `${baseId}-${n}`;
-      }
-      const resto = previo ? { ...previo } : { added: new Date().toISOString().slice(0, 10) };
-      for (const k of ['youtubeId', 'short', 'authors', 'i18n', 'summary', 'body', 'url', 'date', 'source', 'topics', 'kind']) delete resto[k];
-      const item = limpiar({
-        ...resto,
-        id,
-        type: b.type,
-        kind: b.kind,
-        title: titulo,
-        lang: b.lang,
-        date: fecha,
-        source: b.source.trim(),
-        authors: autores.length > 1 ? autores : [],
-        url,
-        pdf: archivos.pdf,
-        image: archivos.image,
-        audio: archivos.audio,
-        ...(doiPelado ? { doi: b.url.trim() } : {}),
-        youtubeId: idYouTube(url),
-        short: /\/shorts\//.test(url) || !!(previo && previo.short && previo.youtubeId === idYouTube(url)),
-        summary: b.summary.trim(),
-        body: b.body.trim(),
-        topics: TEMAS.filter((tm) => b.topics.includes(tm)),
-        i18n,
-        status: como,
-      });
-      if (previo) d.items[d.items.indexOf(previo)] = item;
-      else d.items.unshift(item);
-      if (como === 'borrador' && d.destacada === id) d.destacada = '';
-    },
-    `Panel: ${editando ? 'editar' : como === 'borrador' ? 'borrador' : 'publicar'} «${titulo.slice(0, 60)}»`,
-  );
+  const d = estado.pub.datos;
+  if (b.type === 'nota') {
+    for (const [i,foto] of b.fotos.entries()) {
+      if (foto instanceof File) b.fotos[i] = await subirArchivo(foto,'.jpg,.jpeg,.png,.webp');
+    }
+  }
+  const previo = editando ? d.items.find((it) => it.id === editando) : null;
+  if (editando && !previo) throw new Error('Esta publicación fue borrada desde otro lugar mientras la editabas. Copiá el texto que necesites y cargala de nuevo.');
+  // Traducciones: se parte de lo que había y se pisa solo lo que el formulario muestra.
+  const i18n = JSON.parse(JSON.stringify((previo && previo.i18n) || {}));
+  for (const [c, v] of Object.entries(b.i18n || {})) {
+    const limpio = limpiar({ ...(i18n[c] || {}), title: c === b.lang ? '' : (v.title || '').trim(), summary: c === 'es' ? '' : (v.summary || '').trim() });
+    if (Object.keys(limpio).length) i18n[c] = limpio;
+    else delete i18n[c];
+  }
+  let id = previo ? previo.id : slug(titulo);
+  if (!previo) {
+    const usados = new Set(d.items.map((it) => it.id));
+    const baseId = id;
+    for (let n = 2; usados.has(id); n++) id = `${baseId}-${n}`;
+  }
+  const resto = previo ? { ...previo } : { added: new Date().toISOString().slice(0, 10) };
+  for (const k of ['youtubeId', 'short', 'authors', 'i18n', 'summary', 'body', 'url', 'date', 'source', 'topics', 'kind']) delete resto[k];
+  const item = limpiar({
+    ...resto,
+    id,
+    type: b.type,
+    kind: b.kind,
+    title: titulo,
+    lang: b.lang,
+    date: fecha,
+    source: b.source.trim(),
+    authors: autores.length > 1 ? autores : [],
+    url,
+    photos: b.type === 'nota' ? b.fotos : undefined,
+    pdf: archivos.pdf,
+    image: archivos.image,
+    audio: archivos.audio,
+    ...(doiPelado ? { doi: b.url.trim() } : {}),
+    youtubeId: idYouTube(url),
+    short: /\/shorts\//.test(url) || !!(previo && previo.short && previo.youtubeId === idYouTube(url)),
+    summary: b.summary.trim(),
+    body: b.body.trim(),
+    topics: TEMAS.filter((tm) => b.topics.includes(tm)),
+    i18n,
+    status: como,
+  });
+  await enviar({accion:'guardar',datos:item,nuevo:!previo});
+  if (previo) d.items[d.items.findIndex(it => it.id === id)] = item;
+  else d.items.unshift(item);
+  if (como === 'borrador' && d.destacada === id) d.destacada = '';
+
 }
 
 /* ------------------------------------------------------------------ datos del sitio */
@@ -931,13 +866,9 @@ function vistaSitio() {
         guardar.disabled = true;
         const ok = await conGuardado(async () => {
           if (fotoNueva) s.foto = await subirArchivo(fotoNueva, '.jpg,.jpeg,.png,.webp');
-          await mutar('sitio', (d) => {
-            d.email = s.email || '';
-            d.foto = s.foto || '';
-            d.redes = { ...(d.redes || {}), ...s.redes };
-            d.bio = s.bio;
-            d.miniaturasYouTube = !!s.miniaturasYouTube;
-          }, 'Panel: actualizar datos del sitio');
+          const {email,foto,redes,bio,miniaturasYouTube} = s;
+          await enviar({accion:'sitio',datos:{email,foto,redes,bio,miniaturasYouTube}});
+          estado.sitio.datos = s;
         }, 'Guardado.');
         guardar.disabled = false;
         if (ok) {
@@ -1009,12 +940,11 @@ window.addEventListener('beforeunload', (ev) => {
 });
 
 (async function iniciar() {
-  const clave = claveGuardada();
-  if (!clave) return pintarIngreso();
-  raiz.replaceChildren(cabecera(false), h('main', { class: 'contenedor p-main' }, h('p', { class: 'bajada' }, 'Cargando…')));
-  try {
-    await entrar(clave, !!(() => { try { return localStorage.getItem(GUARDA_CLAVE); } catch (e) { return ''; } })());
-  } catch (e) {
-    pintarIngreso(e.estado === 401 ? 'La clave guardada venció o ya no sirve. Ingresá de nuevo.' : mensajeError(e));
+  const token = new URL(location.href).searchParams.get('token');
+  if (token) {
+    history.replaceState(null,'',location.pathname);
+    return pintarIngreso('','nueva',token);
   }
+  try { await cargar(); }
+  catch (e) { pintarIngreso(e.estado === 401 ? '' : mensajeError(e)); }
 })();

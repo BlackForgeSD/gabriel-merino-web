@@ -1,0 +1,35 @@
+---
+import Inicio from '../vistas/idiomas/index.astro';
+import Archivo from '../vistas/idiomas/archivo/index.astro';
+import Seccion from '../vistas/idiomas/[seccion]/index.astro';
+import Tema from '../vistas/idiomas/tema/[tema]/index.astro';
+import Sobre from '../vistas/idiomas/sobre/index.astro';
+import Publicacion from '../vistas/idiomas/p/[id]/index.astro';
+import { IDIOMAS, IDIOMA_BASE, TIPOS, SECCIONES } from '../lib/taxonomia.js';
+import { archivoPublico } from '../server/publico.ts';
+
+const partes = (Astro.params.ruta || '').split('/').filter(Boolean);
+const lang = IDIOMAS.includes(partes[0]) && partes[0] !== IDIOMA_BASE ? partes.shift() : IDIOMA_BASE;
+const [segmento, id] = partes;
+const archivo = await archivoPublico();
+Astro.locals.archivo = archivo;
+const tipo = TIPOS.find(t => SECCIONES[t] === segmento);
+const it = archivo.porId.get(id);
+const tema = archivo.temasConConteo.some(t => t.tema === id);
+function vista() {
+  if (!partes.length) return archivo.destacada ? Inicio : Archivo;
+  if (partes.length === 1) {
+    if (tipo) return Seccion;
+    if (segmento === 'archivo') return Archivo;
+    if (segmento === 'sobre') return Sobre;
+  }
+  if (partes.length === 2) {
+    if (segmento === 'p' && it) return Publicacion;
+    if (segmento === 'tema' && tema) return Tema;
+  }
+}
+const Pagina = vista();
+if (!Pagina) return Astro.rewrite('/404');
+Astro.response.headers.set('Cache-Control', 'no-cache');
+---
+<Pagina lang={lang} it={it} tema={id} tipo={tipo} />
