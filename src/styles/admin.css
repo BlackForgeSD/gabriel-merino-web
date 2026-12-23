@@ -412,3 +412,4 @@ textarea.p-campo {
   padding-block: 32px;
   color: var(--texto-2);
 }
+.p-grupo input[type="file"] { max-width: 100%; min-width: 0; }

@@ -1,11 +1,11 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import Listado from '../../../components/Listado.astro';
-import { rutasIdioma, items, IDIOMA_BASE } from '../../../lib/contenido.js';
+import { IDIOMA_BASE } from '../../../lib/contenido.js';
 import { t } from '../../../i18n/ui.js';
 
-export const getStaticPaths = rutasIdioma;
-const lang = Astro.params.lang || IDIOMA_BASE;
+const { lang } = Astro.props;
+const { items } = Astro.locals.archivo;
 const T = t(lang);
 ---
 

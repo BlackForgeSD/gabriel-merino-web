@@ -5,9 +5,9 @@ El panel es donde cargás y editás todo lo que aparece en el sitio. Se abre des
 ## Entrar
 
 1. Abrí la dirección del sitio seguida de `/admin/` (también hay un enlace «Ingresar» al pie de cada página).
-2. Pegá tu **clave de acceso** y tocá **Entrar**.
+2. Ingresá tu **correo y contraseña** y tocá **Entrar**.
 
-La clave te la da BlackForge. Si dejás marcado «Recordarme en este dispositivo», no te la vuelve a pedir en ese equipo. En una computadora compartida, desmarcalo y tocá **Salir** al terminar.
+Si olvidaste la contraseña, tocá «Olvidé mi contraseña» y seguí el enlace que llega a tu correo. Si dejás marcado «Recordarme en este dispositivo», no te la vuelve a pedir en ese equipo. En una computadora compartida, desmarcalo y tocá **Salir** al terminar.
 
 ## Cargar algo nuevo
 
@@ -20,12 +20,12 @@ La clave te la da BlackForge. Si dejás marcado «Recordarme en este dispositivo
    - **Fecha**: alcanza con el año. Si sabés el mes y el día, mejor.
    - **Medio, revista, editorial o canal.**
    - **Link**: pegá la dirección completa, tal como la copiás del navegador.
-   - **Archivo** (según el tipo): el PDF de un texto, la tapa de un libro o el audio de una entrevista. Hasta 25 MB.
+   - **Archivo** (según el tipo): el PDF de un texto, la tapa de un libro o el audio de una entrevista. Podés cargar hasta 12 fotos por nota (JPG, PNG o WebP de hasta 10 MB cada una), PDF de hasta 30 MB o audios de hasta 100 MB.
    - **Temas**: marcá los que correspondan. Sirven para los filtros y para «Relacionado».
    - **Resumen**: dos o tres líneas.
 5. Tocá **Publicar**.
 
-Arriba aparece un aviso de que se guardó. El cambio se ve en el sitio en uno o dos minutos.
+Arriba aparece un aviso de que se guardó. Al publicar, el cambio queda disponible al recargar la página.
 
 ### Videos
 
@@ -50,7 +50,7 @@ En **Publicaciones** está todo lo cargado, con buscador y filtros por tipo y es
 - **Editar**: abre el formulario con los datos cargados.
 - **Poner en portada**: la muestra como nota principal del inicio. Solo puede haber una; si no elegís ninguna, el sitio pone la más reciente.
 - **Ver**: abre su página en el sitio.
-- **Borrar**: pide confirmación. No se puede deshacer desde el panel (BlackForge sí puede recuperarla). Si borrás un video que había entrado solo desde YouTube, no vuelve a aparecer.
+- **Borrar**: pide confirmación. No se puede deshacer desde el panel. Si borrás un video que había entrado solo desde YouTube, no vuelve a aparecer.
 
 ## Idiomas
 
@@ -74,7 +74,7 @@ En la pestaña **Datos del sitio** podés cambiar:
 
 | Qué ves | Qué hacer |
 | --- | --- |
-| «La clave no es válida o venció» | Pedile una clave nueva a BlackForge. |
+| Olvidaste la contraseña | Pedí un enlace desde el ingreso. |
 | «No hay conexión» | Revisá internet y volvé a tocar el botón: no se pierde lo que escribiste. |
-| «El archivo pesa más de 25 MB» | Subilo a otro lado (Drive, YouTube, el sitio de la revista) y pegá el link. |
-| Guardaste y no aparece en el sitio | Esperá unos minutos y recargá la página. Si sigue sin aparecer, avisale a BlackForge. |
+| El archivo supera el límite | Subilo a otro lado (Drive, YouTube, el sitio de la revista) y pegá el link. |
+| Guardaste y no aparece en el sitio | Revisá si quedó como borrador y recargá la página. Si sigue sin aparecer, avisale a BlackForge. |

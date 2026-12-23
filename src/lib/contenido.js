@@ -1,38 +1,12 @@
-import datos from '../../content/publicaciones.json';
-import sitioJson from '../../content/sitio.json';
 import { IDIOMAS, IDIOMA_BASE, TEMAS, TIPOS, SECCIONES } from './taxonomia.js';
 
 export { IDIOMAS, IDIOMA_BASE, TEMAS, TIPOS, SECCIONES };
-export const sitio = sitioJson;
+
 
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '');
 
 /** Clave para ordenar fechas con distinta precisión ("2024", "2024-05", "2024-05-17"). */
 export const claveFecha = (f) => `${f || '0000'}-00-00`.slice(0, 10);
-
-const publicadas = datos.items
-  .filter((it) => it.status !== 'borrador')
-  .sort((a, b) => claveFecha(b.date).localeCompare(claveFecha(a.date)) || a.title.localeCompare(b.title, 'es'));
-
-export const items = publicadas;
-export const porId = new Map(publicadas.map((it) => [it.id, it]));
-
-/** Notas de terceros donde solo es una de las voces citadas: están en el archivo, pero no encabezan la portada. */
-export const esPropia = (it) => it.kind !== 'Declaraciones';
-
-/** Publicación de portada: la elegida en el panel o, si no hay, la más reciente con fecha completa. */
-export const destacada =
-  porId.get(datos.destacada) ||
-  publicadas.find((it) => (it.date || '').length === 10 && !it.short && esPropia(it)) ||
-  publicadas[0];
-
-export const deTipo = (tipo) => publicadas.filter((it) => it.type === tipo);
-export const deTema = (tema) => publicadas.filter((it) => (it.topics || []).includes(tema));
-
-/** Temas ordenados por cantidad de publicaciones. */
-export const temasConConteo = TEMAS.map((t) => ({ tema: t, n: deTema(t).length }))
-  .filter((t) => t.n > 0)
-  .sort((a, b) => b.n - a.n);
 
 /** URL interna respetando el idioma y la carpeta base del sitio. */
 export function ruta(lang, camino = '') {
@@ -91,23 +65,6 @@ export function localizado(it, lang) {
   };
 }
 
-/** Relacionadas: comparten temas; desempata la cercanía en el tiempo. */
-export function relacionadas(it, cuantas = 3) {
-  const temas = new Set(it.topics || []);
-  const a0 = Number(anio(it.date)) || 0;
-  return publicadas
-    .filter((o) => o.id !== it.id && !o.short)
-    .map((o) => {
-      const comunes = (o.topics || []).filter((t) => temas.has(t)).length;
-      const lejos = Math.abs((Number(anio(o.date)) || 0) - a0);
-      return { o, puntaje: comunes * 10 - lejos + (o.type === it.type ? 1 : 0) };
-    })
-    .filter((x) => x.puntaje > 0)
-    .sort((x, y) => y.puntaje - x.puntaje)
-    .slice(0, cuantas)
-    .map((x) => x.o);
-}
-
 /** Texto plano a párrafos (el panel guarda el cuerpo como texto con líneas en blanco). */
 export const parrafos = (texto) =>
   String(texto || '')
@@ -115,4 +72,47 @@ export const parrafos = (texto) =>
     .map((p) => p.trim())
     .filter(Boolean);
 
-export const rutasIdioma = () => IDIOMAS.map((l) => ({ params: { lang: l === IDIOMA_BASE ? undefined : l } }));
+export function crearArchivo(datos) {
+  const publicadas = datos.items
+    .filter((it) => it.status === 'publicado')
+    .sort((a, b) => claveFecha(b.date).localeCompare(claveFecha(a.date)) || a.title.localeCompare(b.title, 'es'));
+
+  const items = publicadas;
+  const porId = new Map(publicadas.map((it) => [it.id, it]));
+
+  /** Notas de terceros donde solo es una de las voces citadas: están en el archivo, pero no encabezan la portada. */
+  const esPropia = (it) => it.kind !== 'Declaraciones';
+
+  /** Publicación de portada: la elegida en el panel o, si no hay, la más reciente con fecha completa. */
+  const destacada =
+    porId.get(datos.destacada) ||
+    publicadas.find((it) => (it.date || '').length === 10 && !it.short && esPropia(it)) ||
+    publicadas[0];
+
+  const deTipo = (tipo) => publicadas.filter((it) => it.type === tipo);
+  const deTema = (tema) => publicadas.filter((it) => (it.topics || []).includes(tema));
+
+  /** Temas ordenados por cantidad de publicaciones. */
+  const temasConConteo = TEMAS.map((t) => ({ tema: t, n: deTema(t).length }))
+    .filter((t) => t.n > 0)
+    .sort((a, b) => b.n - a.n);
+
+  /** Relacionadas: comparten temas; desempata la cercanía en el tiempo. */
+  function relacionadas(it, cuantas = 3) {
+    const temas = new Set(it.topics || []);
+    const a0 = Number(anio(it.date)) || 0;
+    return publicadas
+      .filter((o) => o.id !== it.id && !o.short)
+      .map((o) => {
+        const comunes = (o.topics || []).filter((t) => temas.has(t)).length;
+        const lejos = Math.abs((Number(anio(o.date)) || 0) - a0);
+        return { o, puntaje: comunes * 10 - lejos + (o.type === it.type ? 1 : 0) };
+      })
+      .filter((x) => x.puntaje > 0)
+      .sort((x, y) => y.puntaje - x.puntaje)
+      .slice(0, cuantas)
+      .map((x) => x.o);
+  }
+
+  return { items, porId, esPropia, destacada, deTipo, deTema, temasConConteo, relacionadas };
+}

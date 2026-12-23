@@ -1,5 +1,5 @@
 // Trae los videos nuevos de los canales de YouTube de Gabriel y los suma a
-// content/publicaciones.json. Lo corre GitHub Actions una vez por día.
+// PostgreSQL. Lo corre Railway Cron una vez por día.
 //
 // Usa el feed público de cada canal (los últimos 15 videos), así que no hace
 // falta ninguna clave. Si YouTube no responde, avisa y no toca nada.
@@ -7,12 +7,8 @@
 //   node scripts/sync-youtube.mjs            trae y guarda
 //   node scripts/sync-youtube.mjs --probar   muestra qué agregaría, sin guardar
 
-import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { temasDe } from './temas.mjs';
-
-const RUTA_PUB = new URL('../content/publicaciones.json', import.meta.url);
-const RUTA_SITIO = new URL('../content/sitio.json', import.meta.url);
 
 const entidades = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 export const decodificar = (s) =>
@@ -104,43 +100,59 @@ export function integrar(datos, entradas, canal, { esShort = () => false, hoy = 
 async function esShortEnYouTube(id) {
   // /shorts/ID responde 200 si es un short y redirige al reproductor común si no lo es.
   try {
-    const r = await fetch(`https://www.youtube.com/shorts/${id}`, { method: 'HEAD', redirect: 'manual' });
+    const r = await fetch(`https://www.youtube.com/shorts/${id}`, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(8000) });
     return r.status === 200;
   } catch {
     return false;
   }
 }
 
-async function principal() {
+async function principal({estadoPanel, modificar, insertar, entradas}) {
   const probar = process.argv.includes('--probar');
-  const datos = JSON.parse(readFileSync(RUTA_PUB, 'utf8'));
-  const sitio = JSON.parse(readFileSync(RUTA_SITIO, 'utf8'));
-  let total = 0;
-
+  const {pub:datos, sitio} = await estadoPanel();
+  const lotes = [];
+  let parcial = false;
   for (const canal of sitio.canalesYouTube || []) {
     let xml;
     try {
       const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${canal.id}`, {
-        headers: { 'User-Agent': 'gabriel-merino-web (sincronización diaria del sitio)' },
+        signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'gabriel-merino-web (sincronización diaria del sitio)' },
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       xml = await r.text();
     } catch (e) {
+      parcial = true;
       console.warn(`aviso: no se pudo leer el canal ${canal.canal} (${e.message}). Se saltea.`);
       continue;
     }
     const entradas = leerFeed(xml);
-    // Los que ya están y los que se borraron desde el panel (youtubeOcultos) no se vuelven a traer.
-  const conocidos = new Set([...datos.items.map((it) => it.youtubeId).filter(Boolean), ...(datos.youtubeOcultos || [])]);
+    if (!entradas.length) {
+      parcial = true;
+      console.warn('Canal sin entradas válidas', canal.canal);
+      continue;
+    }
+    const conocidos = new Set([...datos.items.map(it => it.youtubeId), ...datos.youtubeOcultos]);
     const cortos = new Set();
-    for (const e of entradas) if (!conocidos.has(e.id) && (await esShortEnYouTube(e.id))) cortos.add(e.id);
-    const nuevos = integrar(datos, entradas, canal, { esShort: (id) => cortos.has(id) });
-    for (const it of nuevos) console.log(`+ ${it.date}  ${it.title}`);
-    total += nuevos.length;
+    for (const e of entradas) if (!conocidos.has(e.id) && await esShortEnYouTube(e.id)) cortos.add(e.id);
+    lotes.push({entradas, canal, cortos});
   }
 
-  if (total && !probar) writeFileSync(RUTA_PUB, `${JSON.stringify(datos, null, 1)}\n`);
-  console.log(total ? `${total} video(s) nuevo(s)${probar ? ' (sin guardar)' : ''}.` : 'Sin videos nuevos.');
+  // Releer dentro de la transacción para respetar los cambios hechos durante la descarga.
+  if (lotes.length) await modificar(async (tx, cfg) => {
+    const actuales = {items:await entradas(tx,false),youtubeOcultos:cfg.ocultos};
+    const nuevos = lotes.flatMap(lote => integrar(actuales,lote.entradas,lote.canal,{
+      esShort:id=>lote.cortos.has(id),
+    }));
+    console.log('Videos nuevos',nuevos.length);
+    if (probar || !nuevos.length) return false;
+    await insertar(tx,nuevos);
+    return true;
+  });
+  if (parcial) process.exitCode = 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await principal();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const db = await import('../src/server/db.ts');
+  try { await principal(db); }
+  finally { await db.pool.end(); }
+}

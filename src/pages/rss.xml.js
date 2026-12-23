@@ -1,8 +1,11 @@
-import { items, ruta } from '../lib/contenido.js';
+import { archivoPublico } from '../server/publico.ts';
+import { ruta } from '../lib/contenido.js';
 
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function GET({ site }) {
+export async function GET({ site }) {
+  const { items } = await archivoPublico();
+  site = process.env.SITE_URL || site;
   const abs = (p) => new URL(p, site).href;
   const fechaRss = (f) => {
     const [a, m = 1, d = 1] = String(f || '').split('-').map(Number);
