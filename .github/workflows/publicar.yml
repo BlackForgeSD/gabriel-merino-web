@@ -14,4 +14,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: node tests/probar_sync.mjs
+      - run: node --test tests/probar_resend.mjs
       - run: npm run build

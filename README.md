@@ -24,13 +24,14 @@ unset clave
 npm run dev
 ```
 
-El origen de `SITE_URL` tiene que coincidir con el que se abre en el navegador. Se necesita un bucket para probar adjuntos y un servidor de correo para recuperar el acceso.
+El origen de `SITE_URL` tiene que coincidir con el que se abre en el navegador. Se necesita un bucket para probar adjuntos. La recuperación de contraseña usa la API HTTPS de Resend con `RESEND_API_KEY` y `MAIL_FROM`. Las pruebas automatizadas simulan el envío y funcionan sin credenciales de correo.
 
 ## Verificación
 
 ```bash
 npm run typecheck
 node tests/probar_sync.mjs
+node --test tests/probar_resend.mjs
 npm run build
 npm start
 ```

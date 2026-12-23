@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth';
-import nodemailer from 'nodemailer';
 import { pool, variable } from './db.ts';
+import { enviarRecuperacion } from './resend.ts';
 
 export function crearAuth(altaLocal = false) {
   const secret = variable('BETTER_AUTH_SECRET');
@@ -14,16 +14,11 @@ export function crearAuth(altaLocal = false) {
       enabled: true,
       disableSignUp: !altaLocal,
       minPasswordLength: 12,
+      resetPasswordTokenExpiresIn: 3600,
       revokeSessionsOnPasswordReset: true,
       async sendResetPassword({ user, token }) {
-        const link = new URL('/admin/', baseURL);
-        link.searchParams.set('token', token);
-        await nodemailer.createTransport(variable('SMTP_URL')).sendMail({
-          from: variable('MAIL_FROM'),
-          to: user.email,
-          subject: 'Recuperá el acceso al panel',
-          text: 'Para elegir una contraseña nueva abrí este enlace en la próxima hora.\n' + link.href,
-        });
+        // En Node el envío puede seguir después de responder, sin revelar si el correo existe.
+        void enviarRecuperacion(baseURL, user.email, token);
       },
     },
     rateLimit: { enabled: true, storage: 'database' },

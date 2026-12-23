@@ -6,7 +6,7 @@
 2. Definir `DATABASE_URL` con la referencia privada de PostgreSQL. Usar una base independiente para pruebas. Generar `BETTER_AUTH_SECRET` con `openssl rand -hex 32` y mantenerlo estable entre despliegues. Guardar secretos únicamente en las variables privadas del servicio.
 3. Fijar `SITE_URL` al origen HTTPS que abrirá Gabriel, sin subcarpeta. Usar `INDEXAR=no` mientras dure la revisión. Configurar `ADMIN_EMAIL` con el correo de acceso, independiente del contacto público.
 4. Crear un bucket privado exclusivo en R2. Desactivar acceso público y dominio público del bucket. Dar a la aplicación permisos de lectura y escritura de objetos limitados al bucket. Completar `R2_ENDPOINT` con el endpoint S3 de la cuenta, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`. El navegador carga por el mismo dominio del panel. Las descargas pasan por Node y consumen transferencia en Railway.
-5. Para recuperación, configurar `SMTP_URL` y `MAIL_FROM` con un remitente verificado. Railway requiere Pro o superior para SMTP. Comprobar recepción del enlace y revocación de la sesión anterior antes de entregar el acceso.
+5. Para recuperar el acceso, verificar el dominio de envío en Resend con los registros DNS indicados y desactivar el seguimiento de enlaces y aperturas. Crear una clave exclusiva del proyecto con permiso de envío limitado a ese dominio. En el servicio web de Railway, guardar la clave en `RESEND_API_KEY` y una dirección de ese dominio en `MAIL_FROM`. La API usa HTTPS y funciona en Railway Hobby.
 6. Configurar el dominio de la aplicación en Railway y los registros DNS que indique en Cloudflare. Verificar HTTPS y que los encabezados lleguen correctamente. Excluir de la caché el panel, API, medios y HTML dinámico. Se pueden cachear los recursos estáticos versionados de `/_astro/`.
 
 ## Importación y cuenta
@@ -23,7 +23,9 @@ printf '%s' "$clave" | npm run editor
 unset clave
 ```
 
-Usar al menos 12 caracteres. Gabriel puede elegir su propia contraseña mediante «Olvidé mi contraseña». El registro web está deshabilitado. Comprobar acceso, guardar un borrador con foto, verificar desde un navegador sin sesión que ambos devuelven 404, publicar, editar y retirar. Confirmar también PDF y reproducción de audio.
+Usar al menos 12 caracteres. Gabriel puede elegir su propia contraseña mediante «Olvidé mi contraseña». El registro web está deshabilitado. Antes de entregar el panel, comprobar que llega el correo, que el enlace abre el sitio correcto y que al cambiar la clave se cierran las sesiones anteriores. El enlace es de un solo uso y dura una hora. El formulario siempre responde igual para proteger la privacidad de la cuenta. Ante fallos de envío, revisar los registros del servicio web y de Resend.
+
+Comprobar acceso, guardar un borrador con foto, verificar desde un navegador sin sesión que ambos devuelven 404, publicar, editar y retirar. Confirmar también PDF y reproducción de audio.
 
 ## YouTube
 
